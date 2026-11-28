@@ -1,14 +1,13 @@
 import { PLURAL_CATEGORIAS } from '../categorias.js';
 import { h, montar, icone } from '../dom.js';
 import { estado, carregarCatalogo, achaTitulo } from '../estado.js';
-import { chamar } from '../api.js';
+
 import { cartaoTitulo } from '../cartao.js';
-import { carregarEventos, eventoAtivo, limparEventos, colagem, quemVai, periodoEvento, duracaoEvento, estadoEvento } from '../eventos.js';
-import { dataLonga, contagem, jaComecou, haQuanto } from '../datas.js';
-import { casca, esqueleto, avatar, capa, fundoImg, avisar, COR_STATUS, duracaoTitulo } from '../ui.js';
+import { carregarEventos, eventoAtivo, colagem, quemVai, periodoEvento, duracaoEvento, estadoEvento } from '../eventos.js';
+import { contagem, haQuanto } from '../datas.js';
+import { casca, esqueleto, avatar, capa, fundoImg, COR_STATUS, duracaoTitulo } from '../ui.js';
 
 const VERBO = { visto: 'viu', assistindo: 'está assistindo', quero_ver: 'quer ver' };
-const PLURAL = PLURAL_CATEGORIAS;
 let slideAtual = 0; // lembra o destaque ao redesenhar a tela
 
 export function telaInicio({ raiz, ativa }) {

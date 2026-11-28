@@ -25,7 +25,7 @@ export async function ajustarImagem(arquivo, largura, altura, { circulo = false,
     const pintar = () => {
       limitar();
       const sc = base * zoom;
-      ctx.fillStyle = '#231b20'; ctx.fillRect(0, 0, dw, dh);
+      ctx.fillStyle = '#17181b'; ctx.fillRect(0, 0, dw, dh);
       ctx.drawImage(origem, dw / 2 - cx * sc, dh / 2 - cy * sc, iw * sc, ih * sc);
     };
 
@@ -63,7 +63,7 @@ export async function ajustarImagem(arquivo, largura, altura, { circulo = false,
       saida.width = largura; saida.height = altura;
       const k = largura / dw, sc = base * zoom * k;
       const c = saida.getContext('2d');
-      c.fillStyle = '#231b20'; c.fillRect(0, 0, largura, altura);
+      c.fillStyle = '#17181b'; c.fillRect(0, 0, largura, altura);
       c.drawImage(origem, largura / 2 - cx * sc, altura / 2 - cy * sc, iw * sc, ih * sc);
       fechar(saida.toDataURL('image/jpeg', qualidade));
     };

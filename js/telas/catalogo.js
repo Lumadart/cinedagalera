@@ -1,7 +1,7 @@
 import { h, montar, icone } from '../dom.js';
 import { estado, carregarCatalogo } from '../estado.js';
 import { cartaoTitulo, fecharMenus } from '../cartao.js';
-import { casca, esqueleto, avisar, ROTULOS, COR_STATUS, normalizar, CATEGORIAS } from '../ui.js';
+import { casca, esqueleto, avisar, ROTULOS, COR_STATUS, normalizar } from '../ui.js';
 import { dropdown } from '../dropdown.js';
 import { fundoAparencia } from '../aparencia.js';
 import { CATEGORIAS_DEF, PLURAL_CATEGORIAS, ICONE_CATEGORIAS, TEXTO_CATEGORIAS } from '../categorias.js';

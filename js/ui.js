@@ -18,11 +18,11 @@ export function statusDoTipo(tipo, atual) {
 export const ORDEM_STATUS = { visto: 0, assistindo: 1, quero_ver: 2, abandonado: 3 };
 
 const BANNERS = {
-  ameixa: 'linear-gradient(120deg, #6a3a63, #2a1a2a)',
-  ouro: 'linear-gradient(120deg, #c4821c, #4a2b47)',
-  noite: 'linear-gradient(120deg, #1b101b, #5a4163)',
-  aurora: 'linear-gradient(120deg, #3d2840, #2f6a63)',
-  vinho: 'linear-gradient(120deg, #8a2b47, #2a1520)'
+  ameixa: 'linear-gradient(120deg, #4a4d55, #202226)',
+  ouro: 'linear-gradient(120deg, #c4821c, #3a3d44)',
+  noite: 'linear-gradient(120deg, #0f1012, #3a4150)',
+  aurora: 'linear-gradient(120deg, #2b3038, #2f6a63)',
+  vinho: 'linear-gradient(120deg, #8a2b47, #2a1a1a)'
 };
 
 /** O banner de um perfil: foto enviada, ou um degradê escolhido, ou o padrão. */

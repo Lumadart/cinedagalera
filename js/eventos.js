@@ -64,8 +64,6 @@ export function fimDoEvento(e) {
   const fins = ((e && e.programacao && e.programacao.dias) || []).flatMap((d) => (d.itens || []).map((x) => x.fim)).filter((v) => v && !isNaN(new Date(v)));
   return fins.length ? fins.reduce((a, b) => (new Date(b) > new Date(a) ? b : a)) : '';
 }
-/** "termina sábado, 29 de novembro · 23:00" (vazio se não dá para saber). */
-export const textoFim = (e) => { const f = fimDoEvento(e); return f ? 'termina ' + diaLongo(f) + ' · ' + hhmm(f) : ''; };
 /** Fim em ms: encerramento manual, término informado ou, sem nada disso, início + 6 h. */
 export function fimMs(e) {
   if (e.encerrado_em) return new Date(e.encerrado_em).getTime();

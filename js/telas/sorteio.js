@@ -20,7 +20,7 @@ const reduzido = () => window.matchMedia && window.matchMedia('(prefers-reduced-
 /** Confete curto quando o sorteio é revelado. */
 function confete(area) {
   if (reduzido()) return;
-  const cores = ['#F5B942', '#FFD883', '#F8EAD8', '#B7869A', '#EE8E62'];
+  const cores = ['#F5B942', '#FFD883', '#f2efe9', '#B7869A', '#EE8E62'];
   const caixa = h('div', { class: 'confete', 'aria-hidden': 'true' });
   for (let i = 0; i < 46; i++) {
     const p = h('span', { class: 'confete-p' });

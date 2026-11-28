@@ -1,7 +1,7 @@
 import { h, montar } from '../../dom.js';
 import { chamar } from '../../api.js';
 import { esqueleto, avisar } from '../../ui.js';
-import { slotMedalha, ROTULO_TIPO } from '../../medalhas.js';
+import { slotMedalha } from '../../medalhas.js';
 import { dropdown } from '../../dropdown.js';
 
 const ABAS = [['trilha', 'Com níveis'], ['disputada', 'Disputadas'], ['selo', 'De eventos'], ['unica', 'Únicas'], ['secreta', 'Secretas']];

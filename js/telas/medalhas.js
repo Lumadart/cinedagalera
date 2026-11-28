@@ -1,8 +1,8 @@
 import { h, montar } from '../dom.js';
 import { chamar } from '../api.js';
-import { estado } from '../estado.js';
+
 import { casca, esqueleto } from '../ui.js';
-import { slotMedalha, fmtNum, qtd, unidadeDisputa, valorDisputa } from '../medalhas.js';
+import { slotMedalha, qtd, valorDisputa } from '../medalhas.js';
 
 const SECOES = [
   ['trilha', 'Conquistas com níveis', 'Cada conquista tem vários níveis, que sobem conforme o uso.'],

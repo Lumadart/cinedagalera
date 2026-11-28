@@ -1,6 +1,6 @@
 import { h, montar, icone } from '../dom.js';
 import { estado, carregarCatalogo, achaTitulo } from '../estado.js';
-import { casca, esqueleto, avisar, capa, avatar, seguro, suave, fundoImg } from '../ui.js';
+import { casca, esqueleto, avisar, capa, seguro, suave, fundoImg } from '../ui.js';
 import { jaComecou } from '../datas.js';
 import { buscaTitulos } from '../seletor.js';
 import { chamar } from '../api.js';

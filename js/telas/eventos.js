@@ -1,7 +1,7 @@
 import { h, montar, icone } from '../dom.js';
 import { estado, carregarCatalogo, achaTitulo } from '../estado.js';
 import { casca, esqueleto, avisar, capa } from '../ui.js';
-import { haQuanto, dataLonga, contagem, jaComecou } from '../datas.js';
+import { haQuanto, dataLonga, contagem } from '../datas.js';
 import { chamar } from '../api.js';
 import { carregarEventos, previaEventos, limparEventos, colagem, quemVai, seloData, estadoEvento, periodoEvento, duracaoEvento, diasDoEvento, TIPOS_EVENTO, faseRotulo } from '../eventos.js';
 

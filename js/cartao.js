@@ -1,4 +1,4 @@
-import { h, icone } from './dom.js';
+import { h } from './dom.js';
 import { estado, aplicarStatusLocal, removerStatusLocal } from './estado.js';
 import { chamar } from './api.js';
 import { statusDoTipo, capa, avisar, ROTULOS, COR_STATUS, rotuloCategoria, detalheTitulo, formatarNota } from './ui.js';
