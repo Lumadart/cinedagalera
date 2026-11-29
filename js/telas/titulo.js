@@ -1,10 +1,20 @@
 import { h, montar, icone } from '../dom.js';
 import { estado, carregarCatalogo, achaTitulo, statusDe, aplicarStatusLocal, removerStatusLocal } from '../estado.js';
 import { chamar } from '../api.js';
-import { statusDoTipo, casca, esqueleto, avatar, capa, fundoImg, avisar, ROTULOS, COR_STATUS, ORDEM_STATUS, formatarNota, CATEGORIAS, CATEGORIAS_POR_TIPO, duracaoTitulo } from '../ui.js';
+import { statusDoTipo, casca, esqueleto, avatar, capa, fundoImg, avisar, ROTULOS, COR_STATUS, ORDEM_STATUS, formatarNota, CATEGORIAS, CATEGORIAS_POR_TIPO, duracaoTitulo, rotuloCategoria } from '../ui.js';
 import { dropdown } from '../dropdown.js';
-import { carregarEventos, exibicaoDe } from '../eventos.js';
-import { detalhesTmdb, abrirTrailer, linkTmdb, dadosDaFicha } from '../extras-titulo.js';
+import { carregarEventos, periodoEvento } from '../eventos.js';
+import { haQuanto } from '../datas.js';
+import { detalhesTmdb, abrirTrailer, linkTmdb } from '../extras-titulo.js';
+import { carrossel } from '../carrossel.js';
+import { cartaoTitulo } from '../cartao.js';
+import { botaoMinhaLista } from '../minha-lista.js';
+
+const VERBO = { visto: 'viu', assistindo: 'está assistindo', quero_ver: 'quer ver', abandonado: 'abandonou' };
+const ABAS = [['geral', 'Visão geral'], ['elenco', 'Elenco e equipe'], ['curiosidades', 'Curiosidades'], ['imagens', 'Imagens']];
+let abaAtual = 'geral';
+const dinheiro = (n) => 'US$ ' + n.toLocaleString('pt-BR');
+const irGenero = (g) => () => { estado.filtro.categoria = 'todos'; estado.filtro.genero = g; estado.filtro.busca = ''; };
 
 export function telaTitulo({ raiz, ativa, params }) {
   if (estado.catalogo) {
@@ -30,118 +40,248 @@ export function telaTitulo({ raiz, ativa, params }) {
     document.title = t.nome + ' · Cine Arkham';
 
     const membros = estado.catalogo.membros;
-    const ativos = new Set(membros.map((m) => m.id));
-    const linhas = estado.catalogo.status.filter((s) => s.titulo_id === t.id && ativos.has(s.membro_id));
+    const quem = Object.fromEntries(membros.map((m) => [m.id, m]));
+    const linhas = estado.catalogo.status.filter((s) => s.titulo_id === t.id && quem[s.membro_id]);
     const meu = statusDe(estado.membro.id, t.id);
-    const notas = linhas.filter((s) => s.status !== 'quero_ver' && s.nota !== null).map((s) => s.nota);
+    const notas = linhas.filter((s) => s.status !== 'quero_ver' && s.nota !== null && s.nota !== undefined).map((s) => s.nota);
     const media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null;
-
     const contagem = { visto: 0, assistindo: 0, quero_ver: 0, abandonado: 0 };
     linhas.forEach((s) => { contagem[s.status] += 1; });
 
-    // ----- hero: tudo o que sabemos do título, escrito ali mesmo -----
-    const linhaFicha = (rotulo, conteudoDd) => {
-      // Sem texto ainda = esqueleto (mantém o espaço reservado e evita a página "pular" quando a ficha chega).
-      const dd = h('dd', { class: conteudoDd ? '' : 'sk-texto' }, conteudoDd || '');
-      const linha = h('div', { class: 'ficha-linha' }, h('dt', null, rotulo + ':'), dd);
-      return { linha, preencher: (texto) => { if (!texto) { linha.hidden = true; return; } dd.className = ''; dd.textContent = texto; } };
-    };
-    const fDirecao = linhaFicha(t.tipo === 'filme' ? 'Direção' : 'Criação');
-    const fRoteiro = linhaFicha('Roteiro');
-    const fElenco = linhaFicha('Elenco');
-    const fProducao = linhaFicha('Distribuição');
-    const generosLinha = t.generos.length ? h('div', { class: 'ficha-linha' }, h('dt', null, 'Gêneros:'),
-      h('dd', { class: 'generos-links' }, t.generos.map((g, i) => [i ? ', ' : '', h('a', { href: '#/catalogo', onclick: () => { estado.filtro.categoria = 'todos'; estado.filtro.genero = g; estado.filtro.busca = ''; } }, g)]))) : null;
+    // ---------- espaços que a ficha do TMDB preenche quando chega ----------
+    const sk = (cls = '') => h('span', { class: 'sk-texto ' + cls });
+    const classifSlot = h('span', { class: 'badge-classif', hidden: true });
+    const notasSlot = h('div', { class: 'tp-notas' });
+    const playSlot = h('span', { class: 'tp-play-slot' });
     const trailerSlot = h('span', { class: 'trailer-slot' }, h('span', { class: 'sk-botao' }));
-    const acoes = h('div', { class: 'tit-acoes carregando' }, trailerSlot);
-    const classifSlot = h('div', { class: 'tit-classif', hidden: true });
-    const votosTmdb = h('span', { class: 'suave pequeno' });
+    const elencoLinha = h('p', { class: 'tp-elenco-linha', hidden: true });
+    const ondeBox = h('div', { class: 'tp-onde' }, sk('larga'));
+    const infoLista = h('dl', { class: 'tp-ficha' });
+    const abaBox = h('div', { class: 'tp-aba-corpo' });
+    const relacionadosBox = h('section', { class: 'bloco-home tp-relacionados', hidden: true });
+    let gradeEl = null;
+    let d = null; // ficha do TMDB (quando chega)
+    let eventosDoTitulo = [];
+
+    const nota = (rotulo, valor, href, titulo) => {
+      const cont = [h('span', { class: 'nt-rot' }, rotulo), h('strong', null, valor)];
+      return href ? h('a', { class: 'nt', href, target: '_blank', rel: 'noopener noreferrer', title: titulo }, cont) : h('span', { class: 'nt', title: titulo }, cont);
+    };
+    function pintarNotas() {
+      const itens = [];
+      if (t.nota_tmdb !== null && t.nota_tmdb !== undefined) {
+        const a = linkTmdb(t, '');
+        itens.push(nota('TMDB', formatarNota(t.nota_tmdb), a ? a.href : null, 'Nota no TMDB' + (d && d.votos ? ` (${d.votos.toLocaleString('pt-BR')} votos)` : '')));
+      }
+      const x = d && d.notas_externas;
+      if (x && x.imdb) itens.push(nota('IMDb', formatarNota(x.imdb), d.imdb_id ? `https://www.imdb.com/title/${d.imdb_id}/` : null, 'Nota no IMDb'));
+      if (x && x.rotten) itens.push(nota('Rotten Tomatoes', x.rotten + '%', null, 'Crítica no Rotten Tomatoes'));
+      if (media !== null) itens.push(nota('Cine Arkham', formatarNota(media), null, `Média da comunidade (${notas.length} ${notas.length === 1 ? 'nota' : 'notas'})`));
+      montar(notasSlot, itens);
+      notasSlot.hidden = !itens.length;
+    }
+    pintarNotas();
+
+    function pintarInfo() {
+      const c = (d && d.curiosidades) || {};
+      const linha = (rot, val) => (val ? [h('dt', null, rot), h('dd', null, val)] : null);
+      const fmt = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR') : '');
+      montar(infoLista,
+        linha('Categoria', rotuloCategoria(t)),
+        linha('Lançamento', d ? fmt(d.lancamento) : (t.ano ? String(t.ano) : '')),
+        linha('Situação', c.situacao),
+        linha('Temporadas', c.temporadas ? `${c.temporadas} (${c.episodios} episódios)` : ''),
+        linha('Emissora', c.emissoras && c.emissoras.join(', ')),
+        linha('Título original', c.titulo_original && c.titulo_original !== t.nome ? c.titulo_original : ''),
+        linha('Direção' + (t.tipo === 'filme' ? '' : ' (criação)'), d && d.direcao.join(', ')),
+        linha('Roteiro', d && d.roteiro.join(', ')),
+        linha('País', d && d.pais.join(', ')),
+        linha('Distribuição', d && d.produtoras.join(', ')),
+        linha('Idioma original', d && d.idioma ? d.idioma.toUpperCase() : ''));
+    }
+    pintarInfo();
+
+    function pintarOnde() {
+      const o = d && d.onde_assistir;
+      const grupo = (rot, lista) => (lista && lista.length ? h('div', { class: 'onde-grupo' }, h('small', null, rot),
+        h('div', { class: 'onde-logos' }, lista.map((p) => (p.logo ? h('img', { src: p.logo, alt: p.nome, title: p.nome, loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { class: 'onde-nome' }, p.nome))))) : null);
+      const grupos = o ? [grupo('Assinatura', o.assinatura), grupo('Aluguel', o.aluguel), grupo('Compra', o.compra)].filter(Boolean) : [];
+      montar(ondeBox, grupos.length ? [grupos, h('small', { class: 'suave pequeno' }, 'Disponibilidade no Brasil · dados de JustWatch via TMDB')]
+        : h('p', { class: 'suave' }, 'Nenhum serviço de streaming encontrado no Brasil.'));
+    }
+
+    // ---------- abas ----------
+    function pintarAba() {
+      const lista = h('div', { class: 'tp-abas', role: 'tablist' }, ABAS.filter(([k]) => k !== 'curiosidades' || temCuriosidades()).map(([k, nomeAba]) =>
+        h('button', { type: 'button', role: 'tab', class: 'tp-aba' + (abaAtual === k ? ' ligado' : ''), 'aria-selected': String(abaAtual === k), onclick: () => { abaAtual = k; pintarAba(); } }, nomeAba)));
+      if (abaAtual === 'curiosidades' && !temCuriosidades()) abaAtual = 'geral';
+      abaBox.replaceChildren(...[lista, abaAtual === 'geral' ? null : h('div', { class: 'tp-aba-painel', role: 'tabpanel' }, conteudoAba(abaAtual))].filter(Boolean));
+      if (gradeEl) { gradeEl.hidden = abaAtual !== 'geral'; relacionadosBox.hidden = abaAtual !== 'geral' || !relacionadosBox.childElementCount; }
+    }
+    function temCuriosidades() {
+      const c = d && d.curiosidades;
+      return !!c && !!(c.tagline || c.orcamento || c.bilheteria || (c.palavras && c.palavras.length));
+    }
+    function conteudoAba(k) {
+      if (!d) return h('div', { class: 'tp-carregando' }, sk('larga'), sk(), sk('larga'));
+      if (k === 'elenco') {
+        const el = d.elenco_completo || [], eq = d.equipe || [];
+        const pessoa = (p, sub) => h('li', { class: 'pessoa' },
+          p.foto ? h('img', { src: p.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { class: 'pessoa-sem' }, p.nome.slice(0, 1)),
+          h('strong', null, p.nome), h('small', null, sub || ''));
+        return [
+          el.length ? [h('h3', null, 'Elenco'), carrossel(el.map((p) => h('ul', { class: 'pessoa-un' }, pessoa(p, p.personagem))), { rotulo: 'Elenco' })] : null,
+          eq.length ? [h('h3', null, 'Equipe'), h('ul', { class: 'equipe-grade' }, eq.map((p) => pessoa(p, p.cargo)))] : null,
+          !el.length && !eq.length ? h('p', { class: 'suave' }, 'O TMDB ainda não tem elenco e equipe para este título.') : null
+        ];
+      }
+      if (k === 'curiosidades') {
+        const c = d.curiosidades;
+        const fato = (rot, v) => (v ? h('div', { class: 'fato' }, h('small', null, rot), h('strong', null, v)) : null);
+        return [
+          c.tagline ? h('blockquote', { class: 'tp-tagline' }, '“' + c.tagline + '”') : null,
+          h('div', { class: 'fatos' }, fato('Orçamento', c.orcamento ? dinheiro(c.orcamento) : ''), fato('Bilheteria', c.bilheteria ? dinheiro(c.bilheteria) : '')),
+          c.palavras && c.palavras.length ? [h('h3', null, 'Palavras-chave'), h('div', { class: 'tp-tags' }, c.palavras.map((p) => h('span', { class: 'tag-gen estatica' }, p)))] : null
+        ];
+      }
+      if (k === 'imagens') {
+        const im = d.imagens || [];
+        return im.length ? h('div', { class: 'imagens-grade' }, im.map((x) => h('button', { type: 'button', class: 'imagem-mini', 'aria-label': 'Ampliar imagem', onclick: () => ampliar(x.grande) },
+          h('img', { src: x.mini, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })))) : h('p', { class: 'suave' }, 'Sem imagens no TMDB para este título.');
+      }
+      // visão geral
+      const eq = (d.equipe || []).filter((p) => /Director|Writer|Screenplay|Creator|Producer|Composer|Music|Photography|Editor/i.test(p.cargo)).slice(0, 8);
+      return [
+        h('p', { class: 'tp-sinopse-cheia' }, t.sinopse || 'Sem sinopse disponível.'),
+        d.direcao.length || d.roteiro.length ? h('div', { class: 'fatos' },
+          d.direcao.length ? h('div', { class: 'fato' }, h('small', null, t.tipo === 'filme' ? 'Direção' : 'Criação'), h('strong', null, d.direcao.join(', '))) : null,
+          d.roteiro.length ? h('div', { class: 'fato' }, h('small', null, 'Roteiro'), h('strong', null, d.roteiro.join(', '))) : null) : null,
+        eq.length ? h('p', { class: 'suave pequeno' }, 'Também na equipe: ' + eq.map((p) => `${p.nome} (${p.cargo})`).join(' · ')) : null
+      ];
+    }
+    function ampliar(src) {
+      const fechar = () => { f.remove(); document.removeEventListener('keydown', tecla); };
+      const tecla = (e) => { if (e.key === 'Escape') fechar(); };
+      const f = h('div', { class: 'modal-trailer', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Imagem ampliada', onclick: fechar },
+        h('div', { class: 'modal-trailer-caixa' }, h('button', { type: 'button', class: 'modal-trailer-fechar', 'aria-label': 'Fechar', onclick: fechar }, icone('fechar', 22)),
+          h('img', { class: 'imagem-grande', src: src, alt: '', referrerpolicy: 'no-referrer' })));
+      document.body.append(f); document.addEventListener('keydown', tecla);
+    }
+    pintarAba();
+
+    function pintarRelacionados() {
+      const outros = estado.catalogo.titulos.filter((x) => x.id !== t.id);
+      const mesmo = (x) => x.tipo === t.tipo;
+      const ids = new Set(); const lista = [];
+      const add = (x) => { if (x && !ids.has(x.id) && x.id !== t.id) { ids.add(x.id); lista.push(x); } };
+      ((d && d.recomendados) || []).forEach((r) => add(outros.find((x) => String(x.tmdb_id) === String(r.tmdb_id) && mesmo(x))));
+      outros.filter((x) => x.generos.some((g) => t.generos.includes(g))).sort((a, b) => b.generos.filter((g) => t.generos.includes(g)).length - a.generos.filter((g) => t.generos.includes(g)).length).forEach(add);
+      const final = lista.slice(0, 15);
+      relacionadosBox.hidden = !final.length || abaAtual !== 'geral';
+      montar(relacionadosBox,
+        h('div', { class: 'titulo-secao' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('grade', 20)), 'Títulos relacionados')),
+        final.length ? carrossel(final.map((x) => cartaoTitulo(x, { aoMudar: desenhar })), { rotulo: 'Títulos relacionados' }) : null);
+    }
+    pintarRelacionados();
+
+    // ---------- exibição / eventos / ficha ----------
     const exibSlot = h('p', { class: 'tit-exibido', hidden: true });
+    const eventosBox = h('div', { class: 'tp-eventos' });
+    function pintarAtividades() {
+      const feed = linhas.filter((s) => s.atualizado_em).sort((a, b) => String(b.atualizado_em).localeCompare(String(a.atualizado_em))).slice(0, 6);
+      montar(eventosBox,
+        eventosDoTitulo.length ? h('ul', { class: 'tp-ev-lista' }, eventosDoTitulo.map((e) =>
+          h('li', null, icone('calendario', 16), h('div', null, h('a', { href: '#/evento/' + e.id }, e.nome), h('small', { class: 'suave' }, periodoEvento(e)))))) : null,
+        feed.length ? h('ul', { class: 'atividade' }, feed.map((s) => {
+          const m = quem[s.membro_id];
+          return h('li', null, avatar(m, { tamanho: 32, cor: COR_STATUS[s.status] }),
+            h('div', { class: 'at-texto' }, h('span', null, h('strong', null, m.nome.split(' ')[0]), ' ' + VERBO[s.status]), h('span', { class: 'suave pequeno' }, haQuanto(s.atualizado_em))));
+        })) : null,
+        !feed.length && !eventosDoTitulo.length ? h('p', { class: 'suave' }, 'Nada por aqui ainda. Quando alguém marcar este título ou ele entrar num evento, aparece aqui.') : null);
+    }
+    pintarAtividades();
     const mostrarExibicao = (quando, evento) => {
       const data = new Date(quando).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
       exibSlot.textContent = '';
-      exibSlot.append(icone('check', 16), 'Exibido em: ', evento ? h('a', { href: '#/evento/' + evento.evento_id, title: evento.evento }, data) : h('span', null, data));
+      exibSlot.append(icone('check', 16), 'Exibido em: ', evento ? h('a', { href: '#/evento/' + evento.id, title: evento.nome }, data) : h('span', null, data));
       exibSlot.hidden = false;
     };
     if (t.exibido_em) mostrarExibicao(t.exibido_em, null);
-    carregarEventos().then((d) => {
+    carregarEventos().then((r) => {
       if (!ativa()) return;
-      const x = exibicaoDe(d.eventos, t.id);
-      if (!x || (t.exibido_em && t.exibido_em > x.quando)) return; // vale a data mais recente
-      mostrarExibicao(x.quando, x);
+      eventosDoTitulo = r.eventos.filter((e) => (e.titulos || []).includes(t.id));
+      pintarAtividades();
+      const passados = eventosDoTitulo.filter((e) => new Date(e.inicio).getTime() <= Date.now()).sort((a, b) => b.inicio.localeCompare(a.inicio))[0];
+      if (passados && !(t.exibido_em && t.exibido_em > passados.inicio)) mostrarExibicao(passados.inicio, passados);
     }).catch(() => { /* informação extra */ });
-    detalhesTmdb(t).then((d) => {
-      if (!ativa()) return;
-      const f = dadosDaFicha(d, t);
-      fDirecao.preencher(f.direcao[1]); fRoteiro.preencher(f.roteiro[1]); fElenco.preencher(f.elenco[1]); fProducao.preencher(f.producao[1]);
-      if (f.classificacao) {
-        classifSlot.setAttribute('data-c', f.classificacao);
-        classifSlot.title = f.classificacao === 'L' ? 'Classificação indicativa: livre' : `Classificação indicativa: ${f.classificacao} anos`;
-        classifSlot.textContent = f.classificacao;
-        classifSlot.hidden = false;
-      }
-      trailerSlot.textContent = ''; acoes.classList.remove('carregando');
-      if (d.trailer) trailerSlot.append(h('button', { type: 'button', class: 'btn-primario', onclick: () => abrirTrailer(d.trailer) }, icone('play', 16), 'Trailer'));
-      if (d.votos) votosTmdb.textContent = `(${d.votos.toLocaleString('pt-BR')} votos)`;
-    }).catch(() => { /* a ficha é um bônus: some o esqueleto */
-      [fDirecao, fRoteiro, fElenco, fProducao].forEach((f) => f.preencher(''));
-      trailerSlot.textContent = ''; acoes.classList.remove('carregando');
-    });
 
-    // Marcação rápida de status (faixa de avaliação). Clicar de novo no status ligado tira a marcação.
-    const rapido = (st) => h('button', { type: 'button', class: 'btn-status-rapido' + (meu && meu.status === st ? ' ligado' : ''), style: { '--cor': COR_STATUS[st] },
-      'aria-pressed': String(!!meu && meu.status === st),
-      onclick: async (e) => {
-        const antes = meu ? { ...meu } : null;
-        const remover = meu && meu.status === st;
-        const rolagem = window.scrollY;
-        e.currentTarget.classList.add('salvando'); e.currentTarget.disabled = true;
-        try {
-          if (remover) { await chamar('remover_status', { titulo_id: t.id }); removerStatusLocal(estado.membro.id, t.id); }
-          else { await chamar('marcar_status', { titulo_id: t.id, status: st }); aplicarStatusLocal(estado.membro.id, t.id, { status: st, visto_em: st === 'visto' ? new Date().toISOString() : '' }); }
-        } catch (err) { avisar(err.message, 'erro'); if (antes) aplicarStatusLocal(estado.membro.id, t.id, antes); }
-        desenhar(); window.scrollTo(0, rolagem);
-      } }, ROTULOS[st]);
-    // Filme: só "Quero ver" e "Visto". Série, anime, dorama etc.: os quatro.
-    const statusDisponiveis = statusDoTipo(t.tipo, meu && meu.status);
-    const painelStatus = h('div', { class: 'resumo-status' }, h('small', null, 'Marque como você está'), h('div', { class: 'resumo-status-botoes', 'data-n': String(statusDisponiveis.length) }, statusDisponiveis.map(rapido)));
+    detalhesTmdb(t).then((r) => {
+      if (!ativa()) return;
+      d = r;
+      if (d.classificacao) {
+        classifSlot.setAttribute('data-c', d.classificacao);
+        classifSlot.title = d.classificacao === 'L' ? 'Classificação indicativa: livre' : `Classificação indicativa: ${d.classificacao} anos`;
+        classifSlot.textContent = d.classificacao; classifSlot.hidden = false;
+      }
+      trailerSlot.textContent = '';
+      if (d.trailer) {
+        trailerSlot.append(h('button', { type: 'button', class: 'btn-primario', onclick: () => abrirTrailer(d.trailer) }, icone('play', 16), 'Trailer'));
+        playSlot.append(h('button', { type: 'button', class: 'tp-play', 'aria-label': 'Assistir ao trailer', onclick: () => abrirTrailer(d.trailer) }, icone('play', 26)));
+      }
+      if (d.elenco && d.elenco.length) { elencoLinha.textContent = ''; elencoLinha.append(h('strong', null, 'Elenco: '), d.elenco.join(', ')); elencoLinha.hidden = false; }
+      pintarNotas(); pintarInfo(); pintarOnde(); pintarAba(); pintarRelacionados();
+    }).catch(() => { /* a ficha é um bônus */
+      trailerSlot.textContent = ''; d = { elenco_completo: [], equipe: [], imagens: [], direcao: [], roteiro: [], pais: [], produtoras: [], recomendados: [], onde_assistir: null, curiosidades: {} };
+      pintarOnde(); pintarAba();
+    });
 
     const conteudo = h('div', { class: 'pagina-titulo' },
       h('a', { class: 'voltar', href: '#/catalogo' }, icone('voltar', 18), 'Voltar ao catálogo'),
-      h('section', { class: 'tit-hero' },
-        fundoImg(t, 'tit-fundo'),
-        classifSlot,
-        h('div', { class: 'tit-topo' },
-          h('div', { class: 'tit-capa' }, capa(t, true)),
-          h('div', { class: 'tit-info' },
+      h('section', { class: 'tp-hero' },
+        fundoImg(t, 'tp-fundo'),
+        h('div', { class: 'tp-topo' },
+          h('div', { class: 'tit-capa' }, capa(t, true), playSlot),
+          h('div', { class: 'tp-info' },
+            t.generos.length ? h('div', { class: 'hero-tags' }, t.generos.map((g, k) => [k ? h('span', { class: 'tag-ponto', 'aria-hidden': 'true' }, '•') : null, h('a', { href: '#/catalogo', onclick: irGenero(g) }, g)])) : null,
             h('h1', null, t.nome),
             alternativos(t),
-            h('p', { class: 'tit-meta' }, ...metaLinha(t, votosTmdb)),
-            acoes,
-            sinopse(t),
-            h('dl', { class: 'tit-ficha' }, fDirecao.linha, fRoteiro.linha, fElenco.linha, generosLinha, fProducao.linha)
+            h('p', { class: 'tp-meta' }, ...metaLinha(t), classifSlot),
+            notasSlot,
+            h('p', { class: 'tp-sinopse' }, t.sinopse || 'Sem sinopse disponível.'),
+            elencoLinha,
+            h('div', { class: 'tit-acoes' }, trailerSlot, botaoMinhaLista(t, desenhar), exibSlot)
           )
-        ),
-        exibSlot
+        )
       ),
-      resumoAvaliacao(t, linhas, notas, media, contagem, painelStatus),
-      h('section', { class: 'tit-corpo' }, painelGrupo(t, linhas, membros, contagem), painelMeu(t, meu))
+      abaBox,
+      gradeEl = h('div', { class: 'tp-grade' },
+        h('div', { class: 'tp-esq' },
+          h('section', { class: 'card' }, h('h2', { class: 'mini' }, 'Onde assistir'), ondeBox),
+          resumoComunidade(media, notas, contagem),
+          h('section', { class: 'card' }, h('h2', { class: 'mini' }, 'Informações'), infoLista, indicacao(t))),
+        h('div', { class: 'tp-cen' },
+          h('section', { class: 'card' }, h('h2', { class: 'mini' }, 'Quem assistiu'), quemAssistiu(linhas, quem)),
+          h('section', { class: 'card' }, h('h2', { class: 'mini' }, 'Atividades relacionadas'), eventosBox)),
+        h('div', { class: 'tp-dir' }, painelMeu(t, meu)),
+        h('div', { class: 'tp-aval' }, painelGrupo(t, linhas, membros, contagem))
+      ),
+      relacionadosBox
     );
     montar(raiz, casca('catalogo', conteudo));
+    pintarAba();
   }
 
-  /** Faixa de avaliação: média da comunidade + distribuição em estrelas, e quantos querem ver / assistiram. */
-  function resumoAvaliacao(t, linhas, notas, media, contagem, painelStatus) {
-    const balde = [0, 0, 0, 0, 0];   // 1★ … 5★ (notas de 0 a 10 → cada estrela vale 2 pontos)
+  /** Média da comunidade + distribuição em estrelas e quantos querem ver / assistiram. */
+  function resumoComunidade(media, notas, contagem) {
+    const balde = [0, 0, 0, 0, 0];
     notas.forEach((n) => { balde[Math.min(5, Math.max(1, Math.ceil(n / 2))) - 1] += 1; });
     const topo = Math.max(1, ...balde);
     const numero = (n, rotulo, cor) => h('div', { class: 'resumo-num' }, h('strong', { style: cor ? { color: cor } : null }, String(n)), h('span', null, rotulo));
-    return h('section', { class: 'aval-resumo', 'aria-label': 'Avaliação da comunidade' },
-      h('div', { class: 'resumo-media' },
-        h('small', null, 'Avaliação da comunidade'),
-        media !== null ? [h('div', { class: 'resumo-grande' }, h('strong', null, formatarNota(media)), h('span', { class: 'estrelas' }, '★'.repeat(Math.round(media / 2)) + '☆'.repeat(5 - Math.round(media / 2)))),
-          h('span', { class: 'suave pequeno' }, `${notas.length} ${notas.length === 1 ? 'avaliação' : 'avaliações'} · nota de 0 a 10`)]
-          : h('span', { class: 'suave' }, 'Ninguém avaliou ainda. Seja a primeira pessoa!')),
+    return h('section', { class: 'card tp-comunidade', 'aria-label': 'Avaliação da comunidade' },
+      h('h2', { class: 'mini' }, 'Avaliações da comunidade'),
+      media !== null ? h('div', { class: 'resumo-grande' }, h('strong', null, formatarNota(media)), h('span', { class: 'estrelas' }, '★'.repeat(Math.round(media / 2)) + '☆'.repeat(5 - Math.round(media / 2))),
+        h('span', { class: 'suave pequeno' }, `${notas.length} ${notas.length === 1 ? 'avaliação' : 'avaliações'}`))
+        : h('p', { class: 'suave' }, 'Ninguém avaliou ainda. Seja a primeira pessoa!'),
       h('ul', { class: 'resumo-barras', 'aria-label': 'Distribuição das notas' }, [5, 4, 3, 2, 1].map((e) => h('li', null,
         h('span', null, e + ' ', h('span', { class: 'estrelas' }, '★')),
         h('span', { class: 'barra-fina' }, h('span', { style: { width: (balde[e - 1] / topo * 100) + '%' } })),
@@ -151,12 +291,18 @@ export function telaTitulo({ raiz, ativa, params }) {
         numero(contagem.assistindo, 'assistindo', COR_STATUS.assistindo),
         numero(contagem.visto, 'assistiram', COR_STATUS.visto),
         numero(contagem.abandonado, 'abandonaram', COR_STATUS.abandonado)),
-      painelStatus,
-      indicacao(t));
+      h('button', { type: 'button', class: 'btn-sec', onclick: () => { const c = document.getElementById('comentario'); const f = c && c.closest('form'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, icone('estrela', 16), 'Avaliar título'));
   }
 
-  function sinopse(t) {
-    return h('div', { class: 'sinopse' }, h('p', { class: 'sinopse-texto' }, t.sinopse || 'Sem sinopse disponível.'));
+  /** Quem viu, quem está vendo e quem quer ver, em grupos. */
+  function quemAssistiu(linhas, quem) {
+    const grupos = [['visto', 'Assistiram'], ['assistindo', 'Assistindo'], ['quero_ver', 'Querem ver'], ['abandonado', 'Abandonaram']]
+      .map(([k, rot]) => [k, rot, linhas.filter((s) => s.status === k)]).filter(([, , l]) => l.length);
+    if (!grupos.length) return h('p', { class: 'suave' }, 'Ninguém marcou este título ainda.');
+    return h('div', { class: 'quem-grupos' }, grupos.map(([k, rot, l]) => h('div', { class: 'quem-grupo' },
+      h('small', { style: { color: COR_STATUS[k] } }, `${rot} · ${l.length}`),
+      h('ul', { class: 'quem-lista' }, l.map((s) => h('li', { title: quem[s.membro_id].nome }, h('a', { href: '#/perfil/' + s.membro_id, class: 'quem-item' }, avatar(quem[s.membro_id], { tamanho: 38, cor: COR_STATUS[k] }),
+        h('span', null, quem[s.membro_id].nome.split(' ')[0]), s.nota !== null && s.nota !== undefined && k !== 'quero_ver' ? h('b', null, '★ ' + formatarNota(s.nota)) : null)))))));
   }
 
   /** Até dois outros nomes do título (original e alternativos), diferentes do nome principal: "Psicose ou Psycho". */
@@ -171,16 +317,9 @@ export function telaTitulo({ raiz, ativa, params }) {
     return h('p', { class: 'tit-alt' }, nomes.map((n, i) => [i ? ' ' : '', h('span', { class: 'ou' }, 'ou'), ' ', h('span', { class: 'alt' }, n)]));
   }
 
-  /** Ano • duração • ★ nota (votos): a nota do TMDB vai na mesma linha e abre o título lá. */
-  function metaLinha(t, votos) {
+  /** Ano • duração (a classificação entra logo depois, pequena). */
+  function metaLinha(t) {
     const itens = [t.ano, duracaoTitulo(t)].filter(Boolean).map((x) => h('span', null, String(x)));
-    if (t.nota_tmdb !== null) {
-      const texto = '★ ' + formatarNota(t.nota_tmdb);
-      const nota = t.tmdb_id ? linkTmdb(t, texto) : h('span', null, texto);
-      if (t.tmdb_id) nota.title = 'Ver no TMDB';
-      nota.append(' ', votos);
-      itens.push(nota);
-    }
     return itens.flatMap((x, i) => (i ? [h('span', { class: 'sep', 'aria-hidden': 'true' }, '•'), x] : [x]));
   }
 
@@ -195,7 +334,7 @@ export function telaTitulo({ raiz, ativa, params }) {
           h('strong', null, quem ? quem.nome : '—'),
           t.recado ? h('em', null, '“' + t.recado + '”') : null),
         pode ? h('button', { type: 'button', class: 'btn-mini', title: 'Editar categoria e recado', 'aria-label': 'Editar categoria e recado',
-          onclick: (e) => { const tile = e.currentTarget.closest('.tile'); if (tile) tile.classList.add('editando'); editarTitulo(e.currentTarget.closest('.indicacao'), t); } }, icone('editar', 14)) : null
+          onclick: (e) => { editarTitulo(e.currentTarget.closest('.indicacao'), t); } }, icone('editar', 14)) : null
       )
     );
   }
@@ -362,7 +501,7 @@ export function telaTitulo({ raiz, ativa, params }) {
         }
       }
     },
-      h('h2', { class: 'mini' }, 'Sua avaliação'),
+      h('h2', { class: 'mini' }, 'Meus dados'),
       h('div', { class: 'bloco' }, h('p', { class: 'rotulo' }, 'Status'), grupoStatus),
       serie ? h('div', { class: 'bloco' },
         h('p', { class: 'rotulo' }, 'Andamento'),

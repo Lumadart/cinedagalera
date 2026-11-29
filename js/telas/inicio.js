@@ -5,10 +5,14 @@ import { estado, carregarCatalogo, achaTitulo } from '../estado.js';
 import { cartaoTitulo } from '../cartao.js';
 import { carregarEventos, eventoAtivo, colagem, quemVai, periodoEvento, duracaoEvento, estadoEvento } from '../eventos.js';
 import { contagem, haQuanto } from '../datas.js';
-import { casca, esqueleto, avatar, capa, fundoImg, COR_STATUS, duracaoTitulo } from '../ui.js';
+import { casca, esqueleto, avatar, capa, fundoImg, COR_STATUS, duracaoTitulo, formatarNota, tmdbTamanho, seguro } from '../ui.js';
+import { carrossel } from '../carrossel.js';
+import { botaoMinhaLista } from '../minha-lista.js';
+import { detalhesTmdb } from '../extras-titulo.js';
 
 const VERBO = { visto: 'viu', assistindo: 'está assistindo', quero_ver: 'quer ver' };
-let slideAtual = 0; // lembra o destaque ao redesenhar a tela
+let slideAtual = 0;
+let atividadeAberta = false; // lembra o destaque ao redesenhar a tela
 
 export function telaInicio({ raiz, ativa }) {
   const conteudo = h('div', { class: 'inicio' }, esqueleto('grade', 6));
@@ -74,13 +78,46 @@ export function telaInicio({ raiz, ativa }) {
     const quem = Object.fromEntries(membros.map((m) => [m.id, m]));
     pintarEvento(); // agora que os membros chegaram, mostra quem vai
     const recentes = titulos.slice().sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
+    // o destaque prefere títulos com imagem de fundo
+    const comFundo = recentes.filter((t) => t.fundo_url);
+    const destaques = (comFundo.length >= 4 ? comFundo : recentes).slice(0, 5);
     montar(conteudo,
-      hero(recentes.slice(0, 5)),
+      hero(destaques),
+      estatisticas(titulos, membros, status),
       h('div', { class: 'inicio-corpo' },
-        h('div', { class: 'inicio-principal' }, bannerEvento, ultimos(recentes), queridos(titulos)),
-        h('aside', { class: 'inicio-lateral' }, atividade(titulos, status, porId, quem))
-      )
+        h('div', { class: 'inicio-principal' }, bannerEvento, recentesCarrossel(recentes), popularesCarrossel(titulos, status)),
+        h('aside', { class: 'inicio-lateral' }, atividade(titulos, status, porId, quem), generosEmAlta(titulos, status))
+      ),
+      h('section', { class: 'home-reservado', 'aria-label': 'Listas (em breve)' },
+        h('span', { class: 'hr-ico' }, icone('grade', 40)),
+        h('div', { class: 'hr-txt' }, h('strong', null, 'Monte suas listas e compartilhe com os amigos'),
+          h('span', { class: 'suave' }, 'Em breve: listas personalizadas para reunir títulos por tema, data comemorativa ou clima.')),
+        h('button', { type: 'button', class: 'btn-primario', disabled: true }, 'Em breve'))
     );
+  }
+
+  function estatisticas(titulos, membros, status) {
+    const ativos = new Set(membros.map((m) => m.id));
+    const meus = status.filter((s) => ativos.has(s.membro_id));
+    const semana = Date.now() - 7 * 86400000, mes = Date.now() - 30 * 86400000;
+    const recente = (iso, desde) => iso && new Date(iso).getTime() >= desde;
+    const porId = Object.fromEntries(titulos.map((t) => [t.id, t]));
+    const vistos = meus.filter((s) => s.status === 'visto');
+    const minutos = (lista) => lista.reduce((n, s) => n + ((porId[s.titulo_id] && porId[s.titulo_id].duracao_min) || 0), 0);
+    const horas = Math.round(minutos(vistos) / 60);
+    const novosTit = titulos.filter((t) => recente(t.criado_em, semana)).length;
+    const novosVistos = vistos.filter((s) => recente(s.visto_em || s.atualizado_em, semana)).length;
+    const novasHoras = Math.round(minutos(vistos.filter((s) => recente(s.visto_em || s.atualizado_em, semana))) / 60);
+    const novosAmigos = membros.filter((m) => recente(m.desde, mes)).length;
+    const itens = [
+      ['grade', 'Títulos catalogados', titulos.length.toLocaleString('pt-BR'), novosTit ? `+${novosTit} esta semana` : ''],
+      ['check', 'Assistidos pela comunidade', vistos.length.toLocaleString('pt-BR'), novosVistos ? `+${novosVistos} esta semana` : ''],
+      ['relogio', 'Horas assistidas', horas.toLocaleString('pt-BR') + 'h', novasHoras ? `+${novasHoras}h esta semana` : ''],
+      ['amigos', 'Amigos cadastrados', membros.length.toLocaleString('pt-BR'), novosAmigos ? `+${novosAmigos} ${novosAmigos === 1 ? 'novo' : 'novos'}` : '']
+    ];
+    return h('section', { class: 'stats', 'aria-label': 'Estatísticas da comunidade' }, itens.map(([ic, rot, n, delta]) =>
+      h('div', { class: 'stat' }, h('span', { class: 'stat-ico' }, icone(ic, 34)),
+        h('div', { class: 'stat-txt' }, h('small', null, rot), h('strong', null, n), h('span', { class: 'stat-delta' }, delta || ' ')))));
   }
 
   function hero(slides) {
@@ -92,17 +129,38 @@ export function telaInicio({ raiz, ativa }) {
           h('a', { class: 'btn-primario', href: '#/adicionar' }, icone('busca', 18), 'Adicionar título'))));
     }
     if (slideAtual >= slides.length) slideAtual = 0;
-    const caixa = h('section', { class: 'hero', 'aria-roledescription': 'carrossel', 'aria-label': 'Últimas indicações' });
+    const caixa = h('section', { class: 'hero', 'aria-roledescription': 'carrossel', 'aria-label': 'Destaques' });
     const pontos = [];
-    const fatias = slides.map((t) => {
+    const carregados = new Set();
+    const badges = slides.map(() => h('span', { class: 'badge-classif', hidden: true }));
+    const fatias = slides.map((t, i) => {
+      const meta = [t.ano, duracaoTitulo(t)].filter(Boolean);
       return h('div', { class: 'slide' },
         fundoImg(t, 'hero-fundo'),
         h('div', { class: 'hero-texto' },
+          t.generos && t.generos.length ? h('div', { class: 'hero-tags' }, t.generos.slice(0, 4).map((g) =>
+            h('a', { class: 'tag-gen', href: '#/catalogo', onclick: () => { estado.filtro.categoria = 'todos'; estado.filtro.genero = g; estado.filtro.busca = ''; } }, g))) : null,
           h('h1', null, t.nome),
-          [t.ano, duracaoTitulo(t)].filter(Boolean).length ? h('p', { class: 'hero-meta' }, [t.ano, duracaoTitulo(t)].filter(Boolean).join(' • ')) : null,
+          h('p', { class: 'hero-meta' },
+            meta.map((x, k) => [k ? h('span', { class: 'sep', 'aria-hidden': 'true' }, '•') : null, h('span', null, x)]),
+            t.nota_tmdb !== null && t.nota_tmdb !== undefined ? [meta.length ? h('span', { class: 'sep', 'aria-hidden': 'true' }, '•') : null, h('span', { class: 'nota-hero' }, '★ ' + formatarNota(t.nota_tmdb))] : null,
+            badges[i]),
           h('p', { class: 'hero-sinopse' }, t.sinopse || 'Sem sinopse cadastrada.'),
-          h('div', { class: 'hero-acoes' }, h('a', { class: 'btn-primario', href: '#/titulo/' + t.id }, 'Ver detalhes'))));
+          h('div', { class: 'hero-acoes' },
+            h('a', { class: 'btn-primario', href: '#/titulo/' + t.id }, icone('play', 16), 'Ver detalhes'),
+            botaoMinhaLista(t, desenhar))),
+        null);
     });
+    function classificacao(i) {
+      if (carregados.has(i)) return;
+      carregados.add(i);
+      detalhesTmdb(slides[i]).then((d) => {
+        if (!d.classificacao || !document.contains(caixa)) return;
+        const b = badges[i];
+        b.textContent = d.classificacao; b.setAttribute('data-c', d.classificacao); b.hidden = false;
+        b.title = d.classificacao === 'L' ? 'Classificação indicativa: livre' : `Classificação indicativa: ${d.classificacao} anos`;
+      }).catch(() => { /* só um enfeite */ });
+    }
     function mostrar(i) {
       slideAtual = i;
       fatias.forEach((f, k) => {
@@ -110,12 +168,24 @@ export function telaInicio({ raiz, ativa }) {
         f.setAttribute('aria-hidden', k === i ? 'false' : 'true');
         if (k === i) f.removeAttribute('inert'); else f.setAttribute('inert', '');
       });
-      pontos.forEach((b, k) => { b.classList.toggle('ligado', k === i); b.setAttribute('aria-current', k === i ? 'true' : 'false'); });
+      pontos.forEach((b, k) => b.classList.toggle('ligado', k === i));
+      (caixa.minis || []).forEach((b, k) => { b.classList.toggle('ligado', k === i); b.setAttribute('aria-current', k === i ? 'true' : 'false'); });
+      classificacao(i);
     }
     caixa.append(...fatias);
     if (slides.length > 1) {
-      caixa.append(h('div', { class: 'pontos-hero', role: 'group', 'aria-label': 'Escolher destaque' },
-        slides.map((_, i) => { const b = h('button', { type: 'button', 'aria-label': 'Destaque ' + (i + 1), onclick: () => mostrar(i) }); pontos.push(b); return b; })));
+      const minis = [];
+      caixa.append(
+        h('div', { class: 'hero-minis', role: 'group', 'aria-label': 'Escolher destaque' }, slides.map((t, i) => {
+          const b = h('button', { type: 'button', class: 'hero-mini', 'aria-label': 'Destaque ' + (i + 1) + ': ' + t.nome, onclick: () => mostrar(i) },
+            (() => { const src = seguro(tmdbTamanho(t.fundo_url, 'w300')) || seguro(t.capa_url); return src ? h('img', { src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null; })());
+          minis.push(b); return b;
+        })),
+        h('div', { class: 'hero-nav' },
+          h('div', { class: 'pontos-hero', 'aria-hidden': 'true' }, slides.map((_, i) => { const b = h('span'); pontos.push(b); return b; })),
+          h('button', { type: 'button', class: 'hero-seta', 'aria-label': 'Anterior', onclick: () => mostrar((slideAtual + slides.length - 1) % slides.length) }, icone('voltar', 18)),
+          h('button', { type: 'button', class: 'hero-seta', 'aria-label': 'Próximo', onclick: () => mostrar((slideAtual + 1) % slides.length) }, icone('seta', 18))));
+      caixa.minis = minis;
     }
     mostrar(slideAtual);
     if (slides.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -128,23 +198,30 @@ export function telaInicio({ raiz, ativa }) {
     return caixa;
   }
 
-  function secao(icone_, titulo, lista, vazio, rodape) {
+  function secaoCarrossel(ic, titulo, lista, vazio) {
     return h('section', { class: 'bloco-home' },
       h('div', { class: 'titulo-secao' },
-        h('h2', null, h('span', { class: 'ico-ouro' }, icone(icone_, 20)), titulo),
+        h('h2', null, titulo, h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›')),
         h('a', { href: '#/catalogo' }, 'Ver todos')),
-      lista.length ? h('div', { class: 'grade grade-home' }, lista.map((t) => cartaoTitulo(t, { aoMudar: desenhar }))) : h('p', { class: 'suave' }, vazio));
+      lista.length ? carrossel(lista.map((t) => cartaoTitulo(t, { aoMudar: desenhar, nota: t.nota_tmdb })), { rotulo: titulo }) : h('p', { class: 'suave' }, vazio));
   }
 
-  function ultimos(recentes) {
-    return secao('novo', 'Últimos adicionados', recentes.slice(0, 12), 'Ainda não há títulos. Que tal adicionar o primeiro?');
+  function recentesCarrossel(recentes) {
+    return secaoCarrossel('novo', 'Adicionados recentemente', recentes.slice(0, 15), 'Ainda não há títulos. Que tal adicionar o primeiro?');
   }
 
-  function queridos(titulos) {
-    const querem = (t) => estado.catalogo.status.filter((x) => x.titulo_id === t.id && x.status === 'quero_ver').length;
-    const lista = titulos.filter((t) => querem(t) > 0)
-      .sort((a, b) => querem(b) - querem(a) || String(b.criado_em).localeCompare(String(a.criado_em))).slice(0, 12);
-    return secao('coracao', 'Mais querem ver', lista, 'Ninguém marcou “quero ver” ainda.');
+  /** Populares: quem mais recebeu marcações nos últimos 30 dias; se ninguém marcou nesse período, vale o histórico todo. */
+  function popularesCarrossel(titulos, status) {
+    const corte = Date.now() - 30 * 86400000;
+    const conta = (desde) => {
+      const n = {};
+      status.forEach((s) => { if (!desde || new Date(s.atualizado_em || 0).getTime() >= desde) n[s.titulo_id] = (n[s.titulo_id] || 0) + 1; });
+      return n;
+    };
+    let n = conta(corte);
+    if (!Object.keys(n).length) n = conta(0);
+    const lista = titulos.filter((t) => n[t.id]).sort((a, b) => n[b.id] - n[a.id] || String(b.criado_em).localeCompare(String(a.criado_em))).slice(0, 15);
+    return secaoCarrossel('coracao', 'Populares recentemente', lista, 'Ninguém marcou títulos ainda.');
   }
 
   function atividade(titulos, status, porId, quem) {
@@ -152,13 +229,41 @@ export function telaInicio({ raiz, ativa }) {
     status.forEach((s) => { if (s.atualizado_em && quem[s.membro_id] && porId[s.titulo_id]) eventos.push({ quando: s.atualizado_em, m: quem[s.membro_id], t: porId[s.titulo_id], txt: VERBO[s.status], cor: COR_STATUS[s.status] }); });
     titulos.forEach((t) => { if (t.criado_em && quem[t.adicionado_por]) eventos.push({ quando: t.criado_em, m: quem[t.adicionado_por], t, txt: 'indicou', cor: 'var(--ouro)' }); });
     eventos.sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
-    return h('section', { class: 'card lateral' },
-      h('div', { class: 'titulo-secao' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('raio', 20)), 'Atividade da comunidade')),
-      eventos.length ? h('ul', { class: 'atividade' }, eventos.slice(0, 8).map((e) =>
+    const lista = h('ul', { class: 'atividade' });
+    const botao = h('button', { type: 'button', class: 'link-discreto centro', onclick: () => { atividadeAberta = !atividadeAberta; pintar(); } });
+    function pintar() {
+      montar(lista, eventos.slice(0, atividadeAberta ? 15 : 4).map((e) =>
         h('li', null, avatar(e.m, { tamanho: 36, cor: e.cor }),
           h('div', { class: 'at-texto' }, h('span', null, h('strong', null, e.m.nome.split(' ')[0]), ' ' + e.txt + ' ', h('a', { href: '#/titulo/' + e.t.id }, e.t.nome)),
             h('span', { class: 'suave pequeno' }, haQuanto(e.quando))),
-          h('a', { class: 'at-capa', href: '#/titulo/' + e.t.id, 'aria-label': e.t.nome, tabindex: '-1' }, capa(e.t)))))
-        : h('p', { class: 'suave' }, 'Quando a comunidade marcar títulos, a atividade aparece aqui.'));
+          h('a', { class: 'at-capa', href: '#/titulo/' + e.t.id, 'aria-label': e.t.nome, tabindex: '-1' }, capa(e.t)))));
+      botao.textContent = atividadeAberta ? 'Ver menos' : 'Ver todos';
+      botao.hidden = eventos.length <= 4;
+    }
+    pintar();
+    return h('section', { class: 'card lateral' },
+      h('div', { class: 'titulo-secao' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('raio', 20)), 'Atividade dos amigos')),
+      eventos.length ? [lista, botao] : h('p', { class: 'suave' }, 'Quando a comunidade marcar títulos, a atividade aparece aqui.'));
+  }
+
+  /** Gêneros que mais receberam marcações nos últimos 30 dias (ou no histórico, se não houve nenhuma). */
+  function generosEmAlta(titulos, status) {
+    const porId = Object.fromEntries(titulos.map((t) => [t.id, t]));
+    const conta = (desde) => {
+      const n = {};
+      status.forEach((s) => {
+        const t = porId[s.titulo_id];
+        if (!t || (desde && new Date(s.atualizado_em || 0).getTime() < desde)) return;
+        (t.generos || []).forEach((g) => { n[g] = (n[g] || 0) + 1; });
+      });
+      return n;
+    };
+    let n = conta(Date.now() - 30 * 86400000);
+    if (!Object.keys(n).length) n = conta(0);
+    const top = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 6);
+    if (!top.length) return null;
+    return h('section', { class: 'card lateral' },
+      h('div', { class: 'titulo-secao' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('coracao', 20)), 'Gêneros em alta')),
+      h('div', { class: 'generos-alta' }, top.map((g) => h('a', { class: 'ga-item', href: '#/catalogo', onclick: () => { estado.filtro.categoria = 'todos'; estado.filtro.genero = g; estado.filtro.busca = ''; } }, g, h('small', null, String(n[g]))))));
   }
 }
