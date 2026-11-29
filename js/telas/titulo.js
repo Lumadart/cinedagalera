@@ -11,12 +11,13 @@ import { cartaoTitulo } from '../cartao.js';
 import { botaoMinhaLista } from '../minha-lista.js';
 
 const VERBO = { visto: 'viu', assistindo: 'está assistindo', quero_ver: 'quer ver', abandonado: 'abandonou' };
-const ABAS = [['geral', 'Visão geral'], ['elenco', 'Elenco e equipe'], ['curiosidades', 'Curiosidades'], ['imagens', 'Imagens']];
+const ABAS = [['geral', 'Visão geral'], ['elenco', 'Elenco e equipe'], ['info', 'Informações'], ['imagens', 'Imagens']];
 let abaAtual = 'geral';
 const dinheiro = (n) => 'US$ ' + n.toLocaleString('pt-BR');
 const irGenero = (g) => () => { estado.filtro.categoria = 'todos'; estado.filtro.genero = g; estado.filtro.busca = ''; };
 
 export function telaTitulo({ raiz, ativa, params }) {
+  abaAtual = 'geral'; // cada título abre na visão geral
   if (estado.catalogo) {
     desenhar();
   } else {
@@ -51,8 +52,8 @@ export function telaTitulo({ raiz, ativa, params }) {
     // ---------- espaços que a ficha do TMDB preenche quando chega ----------
     const sk = (cls = '') => h('span', { class: 'sk-texto ' + cls });
     const classifSlot = h('span', { class: 'badge-classif', hidden: true });
+    const sepClassif = h('span', { class: 'sep', 'aria-hidden': 'true', hidden: true }, '•');
     const notasSlot = h('div', { class: 'tp-notas' });
-    const playSlot = h('span', { class: 'tp-play-slot' });
     const trailerSlot = h('span', { class: 'trailer-slot' }, h('span', { class: 'sk-botao' }));
     const elencoLinha = h('p', { class: 'tp-elenco-linha', hidden: true });
     const ondeBox = h('div', { class: 'tp-onde' }, sk('larga'));
@@ -112,15 +113,10 @@ export function telaTitulo({ raiz, ativa, params }) {
 
     // ---------- abas ----------
     function pintarAba() {
-      const lista = h('div', { class: 'tp-abas', role: 'tablist' }, ABAS.filter(([k]) => k !== 'curiosidades' || temCuriosidades()).map(([k, nomeAba]) =>
+      const lista = h('div', { class: 'tp-abas', role: 'tablist' }, ABAS.map(([k, nomeAba]) =>
         h('button', { type: 'button', role: 'tab', class: 'tp-aba' + (abaAtual === k ? ' ligado' : ''), 'aria-selected': String(abaAtual === k), onclick: () => { abaAtual = k; pintarAba(); } }, nomeAba)));
-      if (abaAtual === 'curiosidades' && !temCuriosidades()) abaAtual = 'geral';
       abaBox.replaceChildren(...[lista, abaAtual === 'geral' ? null : h('div', { class: 'tp-aba-painel', role: 'tabpanel' }, conteudoAba(abaAtual))].filter(Boolean));
       if (gradeEl) { gradeEl.hidden = abaAtual !== 'geral'; relacionadosBox.hidden = abaAtual !== 'geral' || !relacionadosBox.childElementCount; }
-    }
-    function temCuriosidades() {
-      const c = d && d.curiosidades;
-      return !!c && !!(c.tagline || c.orcamento || c.bilheteria || (c.palavras && c.palavras.length));
     }
     function conteudoAba(k) {
       if (!d) return h('div', { class: 'tp-carregando' }, sk('larga'), sk(), sk('larga'));
@@ -130,17 +126,18 @@ export function telaTitulo({ raiz, ativa, params }) {
           p.foto ? h('img', { src: p.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { class: 'pessoa-sem' }, p.nome.slice(0, 1)),
           h('strong', null, p.nome), h('small', null, sub || ''));
         return [
-          el.length ? [h('h3', null, 'Elenco'), carrossel(el.map((p) => h('ul', { class: 'pessoa-un' }, pessoa(p, p.personagem))), { rotulo: 'Elenco' })] : null,
+          el.length ? [h('h3', null, 'Elenco'), carrossel(el.map((p) => h('ul', { class: 'pessoa-un' }, pessoa(p, p.personagem))), { rotulo: 'Elenco', livre: true })] : null,
           eq.length ? [h('h3', null, 'Equipe'), h('ul', { class: 'equipe-grade' }, eq.map((p) => pessoa(p, p.cargo)))] : null,
           !el.length && !eq.length ? h('p', { class: 'suave' }, 'O TMDB ainda não tem elenco e equipe para este título.') : null
         ];
       }
-      if (k === 'curiosidades') {
-        const c = d.curiosidades;
+      if (k === 'info') {
+        const c = d.curiosidades || {};
         const fato = (rot, v) => (v ? h('div', { class: 'fato' }, h('small', null, rot), h('strong', null, v)) : null);
         return [
           c.tagline ? h('blockquote', { class: 'tp-tagline' }, '“' + c.tagline + '”') : null,
-          h('div', { class: 'fatos' }, fato('Orçamento', c.orcamento ? dinheiro(c.orcamento) : ''), fato('Bilheteria', c.bilheteria ? dinheiro(c.bilheteria) : '')),
+          infoLista, indicacao(t),
+          c.orcamento || c.bilheteria ? h('div', { class: 'fatos' }, fato('Orçamento', c.orcamento ? dinheiro(c.orcamento) : ''), fato('Bilheteria', c.bilheteria ? dinheiro(c.bilheteria) : '')) : null,
           c.palavras && c.palavras.length ? [h('h3', null, 'Palavras-chave'), h('div', { class: 'tp-tags' }, c.palavras.map((p) => h('span', { class: 'tag-gen estatica' }, p)))] : null
         ];
       }
@@ -221,12 +218,11 @@ export function telaTitulo({ raiz, ativa, params }) {
       if (d.classificacao) {
         classifSlot.setAttribute('data-c', d.classificacao);
         classifSlot.title = d.classificacao === 'L' ? 'Classificação indicativa: livre' : `Classificação indicativa: ${d.classificacao} anos`;
-        classifSlot.textContent = d.classificacao; classifSlot.hidden = false;
+        classifSlot.textContent = d.classificacao; classifSlot.hidden = false; sepClassif.hidden = false;
       }
       trailerSlot.textContent = '';
       if (d.trailer) {
         trailerSlot.append(h('button', { type: 'button', class: 'btn-primario', onclick: () => abrirTrailer(d.trailer) }, icone('play', 16), 'Trailer'));
-        playSlot.append(h('button', { type: 'button', class: 'tp-play', 'aria-label': 'Assistir ao trailer', onclick: () => abrirTrailer(d.trailer) }, icone('play', 26)));
       }
       if (d.elenco && d.elenco.length) { elencoLinha.textContent = ''; elencoLinha.append(h('strong', null, 'Elenco: '), d.elenco.join(', ')); elencoLinha.hidden = false; }
       pintarNotas(); pintarInfo(); pintarOnde(); pintarAba(); pintarRelacionados();
@@ -240,12 +236,12 @@ export function telaTitulo({ raiz, ativa, params }) {
       h('section', { class: 'tp-hero' },
         fundoImg(t, 'tp-fundo'),
         h('div', { class: 'tp-topo' },
-          h('div', { class: 'tit-capa' }, capa(t, true), playSlot),
+          h('div', { class: 'tit-capa' }, capa(t, true)),
           h('div', { class: 'tp-info' },
             t.generos.length ? h('div', { class: 'hero-tags' }, t.generos.map((g, k) => [k ? h('span', { class: 'tag-ponto', 'aria-hidden': 'true' }, '•') : null, h('a', { href: '#/catalogo', onclick: irGenero(g) }, g)])) : null,
             h('h1', null, t.nome),
             alternativos(t),
-            h('p', { class: 'tp-meta' }, ...metaLinha(t), classifSlot),
+            h('p', { class: 'tp-meta' }, ...metaLinha(t), sepClassif, classifSlot),
             notasSlot,
             h('p', { class: 'tp-sinopse' }, t.sinopse || 'Sem sinopse disponível.'),
             elencoLinha,
@@ -257,8 +253,7 @@ export function telaTitulo({ raiz, ativa, params }) {
       gradeEl = h('div', { class: 'tp-grade' },
         h('div', { class: 'tp-esq' },
           h('section', { class: 'card' }, h('h2', { class: 'mini' }, 'Onde assistir'), ondeBox),
-          resumoComunidade(media, notas, contagem),
-          h('section', { class: 'card' }, h('h2', { class: 'mini' }, 'Informações'), infoLista, indicacao(t))),
+          resumoComunidade(media, notas, contagem)),
         h('div', { class: 'tp-cen' },
           h('section', { class: 'card' }, h('h2', { class: 'mini' }, 'Quem assistiu'), quemAssistiu(linhas, quem)),
           h('section', { class: 'card' }, h('h2', { class: 'mini' }, 'Atividades relacionadas'), eventosBox)),
@@ -433,8 +428,23 @@ export function telaTitulo({ raiz, ativa, params }) {
     const serie = t.tipo === 'serie';
 
     const campo = (id, valor, props = {}) => h('input', { id, type: 'number', inputmode: 'numeric', value: valor === null || valor === undefined ? '' : valor, ...props });
-    const temporada = serie ? campo('temporada', meu && meu.temporada_atual, { min: '1', max: '100', step: '1' }) : null;
-    const episodio = serie ? campo('episodio', meu && meu.episodio_atual, { min: '1', max: '5000', step: '1' }) : null;
+    // Temporadas e episódios já vêm prontos para escolher (o TMDB informa quantos episódios cada temporada tem).
+    let eps = {}; // { 1: 10, 2: 8, … }
+    const nTemps = () => Math.max(Number(t.temporadas) || 1, Object.keys(eps).length, meu && meu.temporada_atual ? Number(meu.temporada_atual) : 1);
+    const nEps = (tp) => eps[tp] || Math.max(Math.ceil((Number(t.episodios) || 24) / (Number(t.temporadas) || 1)), meu && Number(meu.temporada_atual) === tp ? Number(meu.episodio_atual) || 0 : 0);
+    const opTemps = () => [['', '—'], ...Array.from({ length: nTemps() }, (_, i) => [String(i + 1), 'Temporada ' + (i + 1)])];
+    const opEps = (tp) => [['', '—'], ...Array.from({ length: tp ? nEps(Number(tp)) : 0 }, (_, i) => [String(i + 1), 'Episódio ' + (i + 1)])];
+    const temporada = serie ? dropdown({ id: 'temporada', rotulo: 'Temporada', valor: meu && meu.temporada_atual ? String(meu.temporada_atual) : '', opcoes: opTemps() }) : null;
+    const episodio = serie ? dropdown({ id: 'episodio', rotulo: 'Episódio', valor: meu && meu.episodio_atual ? String(meu.episodio_atual) : '', opcoes: opEps(temporada.value) }) : null;
+    if (serie) {
+      temporada.addEventListener('change', () => { episodio.definirOpcoes(opEps(temporada.value)); episodio.value = temporada.value ? '1' : ''; });
+      detalhesTmdb(t).then((d) => {
+        (d.temporadas_info || []).forEach((x) => { eps[x.numero] = x.episodios; });
+        const tp = temporada.value, ep = episodio.value;
+        temporada.definirOpcoes(opTemps()); temporada.value = tp;
+        episodio.definirOpcoes(opEps(tp)); episodio.value = ep;
+      }).catch(() => { /* ficam as listas estimadas */ });
+    }
     const nota = campo('nota', meu && meu.nota, { min: '0', max: '10', step: '0.5', inputmode: 'decimal' });
     const avisoNota = h('p', { class: 'suave pequeno', hidden: true }, 'Você pode dar nota depois de marcar como visto' + (t.tipo === 'filme' ? '.' : ', assistindo ou abandonado.'));
     const comentario = h('textarea', { id: 'comentario', rows: '4', maxlength: '1000', placeholder: 'O que você achou?' }, meu ? meu.comentario : '');
@@ -463,11 +473,15 @@ export function telaTitulo({ raiz, ativa, params }) {
     const proximo = serie ? h('button', {
       type: 'button', class: 'btn-sec',
       onclick: () => {
-        const tp = parseInt(temporada.value, 10), ep = parseInt(episodio.value, 10);
-        if (!tp || !ep) { temporada.value = 1; episodio.value = 1; } else { episodio.value = ep + 1; }
+        let tp = parseInt(temporada.value, 10), ep = parseInt(episodio.value, 10);
+        if (!tp || !ep) { tp = 1; ep = 1; }
+        else if (ep + 1 > nEps(tp) && tp < nTemps()) { tp += 1; ep = 1; }   // acabou a temporada: segue para a próxima
+        else ep += 1;
+        temporada.value = String(tp);
+        episodio.definirOpcoes(opEps(String(tp))); episodio.value = String(ep);
         if (escolhido !== 'visto') marcar('assistindo');
       }
-    }, '+ Próximo episódio') : null;
+    }, '+1') : null;
 
     const salvar = h('button', { type: 'submit', class: 'btn-primario cheio' }, 'Salvar');
 
@@ -510,7 +524,7 @@ export function telaTitulo({ raiz, ativa, params }) {
           h('label', { for: 'episodio' }, 'Episódio', episodio)
         ),
         proximo,
-        h('p', { class: 'suave pequeno' }, 'Terminou a temporada? Aumente a temporada e volte o episódio para 1.')
+        h('p', { class: 'suave pequeno' }, 'O +1 avança um episódio e, no fim da temporada, passa para a próxima.')
       ) : null,
       h('div', { class: 'bloco' }, h('label', { for: 'nota', class: 'rotulo' }, 'Sua nota'), h('div', { class: 'nota-linha' }, seletorEstrelas(nota), h('span', { class: 'nota-campo' }, nota, h('small', null, '/ 10'))), avisoNota),
       h('div', { class: 'bloco' }, h('label', { for: 'comentario', class: 'rotulo' }, 'Sua crítica'), comentario),

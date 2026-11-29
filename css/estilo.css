@@ -1523,9 +1523,8 @@ a.nt:hover { border-color: var(--ouro); }
 /* =====================================================================
    Ajustes conforme a referência (serifa nos títulos, banner com miniaturas, barra de números)
    ===================================================================== */
-:root { --serif: 'Playfair Display', Georgia, 'Times New Roman', serif; }
-.hero h1, .tp-info h1 { font-family: var(--serif); font-weight: 800; letter-spacing: 0; }
-.hero-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; border: 1px solid var(--ouro); border-radius: 4px; padding: 3px 12px; text-transform: uppercase; font-size: .78rem; font-weight: 700; letter-spacing: .06em; background: #17181b88; }
+.hero h1, .tp-info h1 { font-weight: 800; letter-spacing: 0; }
+.hero-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; border: 1px solid var(--ouro); border-radius: 99px; padding: 4px 16px; text-transform: uppercase; font-size: .78rem; font-weight: 700; letter-spacing: .06em; background: #17181b88; }
 .hero-tags a { color: var(--ouro); text-decoration: none; } .hero-tags a:hover { text-decoration: underline; }
 .tag-ponto { color: var(--ouro); }
 .hero-fundo { width: 100%; object-position: center 22%; }
@@ -1564,8 +1563,6 @@ a.nt:hover { border-color: var(--ouro); }
 /* título */
 .tp-info .hero-tags { margin-bottom: 2px; }
 .tit-capa { position: relative; }
-.tp-play-slot { position: absolute; left: 12px; bottom: 12px; }
-.tp-play { width: 52px; height: 52px; border-radius: 50%; border: 2px solid #ffffffcc; background: #17181bb3; color: #fff; display: grid; place-items: center; backdrop-filter: blur(4px); } .tp-play:hover { border-color: var(--ouro); color: var(--ouro); }
 .tp-fundo { width: 100%; }
 .tp-hero::after { background: linear-gradient(90deg, #17181b 0%, #17181bf2 30%, #17181b99 52%, #17181b22 80%, #17181b44 100%), linear-gradient(0deg, #17181bcc, transparent 25%); }
 .tp-topo { padding-bottom: 44px; }
@@ -1586,3 +1583,38 @@ a.nt:hover { border-color: var(--ouro); }
 .hero-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .titulo-secao h2 .chevron { color: var(--ouro); margin-left: 6px; font-weight: 400; }
 .hero-nav .hero-seta:last-child svg, .carrossel-seta.dir svg { transform: rotate(-90deg); }
+
+/* tags de gênero: uma pílula só, com ponto entre os gêneros */
+.hero-tags .tag-gen { border: 0; background: none; padding: 0; border-radius: 0; font-size: inherit; letter-spacing: inherit; color: var(--ouro); }
+.hero-tags .tag-gen:hover { text-decoration: underline; }
+.hero-tags .tag-gen + .tag-gen::before { content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: var(--ouro); margin-right: 10px; vertical-align: middle; }
+
+/* carrossel: sem barra de rolagem; cabem 8 capas (menos em telas estreitas) */
+.carrossel { container-type: inline-size; }
+.carrossel-faixa { --cols: 3; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding-inline: 6px; padding: 14px 6px 22px; margin: -14px -6px -12px; gap: 16px; overscroll-behavior-x: contain; }
+.carrossel-faixa::-webkit-scrollbar { display: none; }
+.carrossel-item { width: calc((100cqw - 16px * (var(--cols) - 1)) / var(--cols)); animation: entra .45s ease both; }
+.carrossel.livre .carrossel-item { width: auto; }
+@container (min-width: 480px) { .carrossel-faixa { --cols: 4; } }
+@container (min-width: 620px) { .carrossel-faixa { --cols: 5; } }
+@container (min-width: 760px) { .carrossel-faixa { --cols: 6; } }
+@container (min-width: 900px) { .carrossel-faixa { --cols: 7; } }
+@container (min-width: 1040px) { .carrossel-faixa { --cols: 8; } }
+.carrossel-seta { transition: border-color .2s, color .2s, transform .2s; } .carrossel-seta:hover { transform: translateY(-50%) scale(1.08); }
+.carrossel-item .nome-sobre strong { font-size: .9rem; }
+.carrossel-item .nome-sobre small { font-size: .72rem; }
+
+/* atividade dos amigos: o resto da lista desliza dentro do card */
+.at-colapso { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .4s ease; }
+.at-colapso.aberto { grid-template-rows: 1fr; }
+.at-colapso-miolo { overflow: hidden; min-height: 0; }
+.at-colapso.aberto .at-colapso-miolo { overflow-y: auto; max-height: 360px; scrollbar-width: thin; }
+.at-colapso .atividade { padding-top: 0; }
+.inicio-lateral { position: static; }
+
+/* meus dados: cartão com respiro e cantos arredondados */
+.tp-dir .painel-discreto { padding: 22px; border-radius: 20px; border: 1px solid var(--borda); background: var(--card); gap: 16px; }
+.tp-dir .painel-discreto .dd { width: 100%; }
+.tp-dir .linha-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tp-dir .linha-campos label { display: grid; gap: 4px; font-size: .8rem; color: var(--suave); }
+.tp-dir .btn-sec { padding: 6px 18px; justify-self: start; }
