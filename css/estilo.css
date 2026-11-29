@@ -1632,3 +1632,19 @@ a.nt:hover { border-color: var(--ouro); }
 .pessoa img, .pessoa-sem { width: 100%; aspect-ratio: 1; height: auto; border-radius: 16px; }
 .mais-tmdb { margin-top: 18px; }
 @media (max-width: 600px) { .info-grade { grid-template-columns: 1fr; } }
+
+/* Visão da comunidade: três colunas alinhadas e as avaliações em largura total embaixo */
+.tp-grade { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: 'esq cen dir' 'aval aval aval'; align-items: stretch; }
+.tp-esq, .tp-cen { display: flex; flex-direction: column; gap: 22px; }
+.tp-esq > .card:last-child, .tp-cen > .card:last-child { flex: 1; }
+.tp-dir .painel-discreto { position: static; height: 100%; }
+.tp-aval { align-self: start; }
+@media (max-width: 1199px) {
+  .tp-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'esq dir' 'cen cen' 'aval aval'; }
+}
+@media (max-width: 799px) {
+  .tp-grade { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'dir' 'esq' 'cen' 'aval'; }
+}
+.tp-aval .av-lista { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+@media (max-width: 1199px) { .tp-aval .av-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .tp-aval .av-lista { grid-template-columns: minmax(0, 1fr); } }

@@ -11,7 +11,7 @@ import { cartaoTitulo } from '../cartao.js';
 import { botaoMinhaLista } from '../minha-lista.js';
 
 const VERBO = { visto: 'viu', assistindo: 'está assistindo', quero_ver: 'quer ver', abandonado: 'abandonou' };
-const ABAS = [['geral', 'Visão geral'], ['elenco', 'Elenco e equipe'], ['info', 'Informações'], ['imagens', 'Imagens']];
+const ABAS = [['geral', 'Visão da comunidade'], ['elenco', 'Elenco e equipe'], ['info', 'Informações'], ['imagens', 'Imagens']];
 let abaAtual = 'geral';
 const dinheiro = (n) => 'US$ ' + n.toLocaleString('pt-BR');
 const irGenero = (g) => () => { estado.filtro.categoria = 'todos'; estado.filtro.genero = g; estado.filtro.busca = ''; };
