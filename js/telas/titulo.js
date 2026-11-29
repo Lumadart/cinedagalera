@@ -51,13 +51,14 @@ export function telaTitulo({ raiz, ativa, params }) {
 
     // ---------- espaços que a ficha do TMDB preenche quando chega ----------
     const sk = (cls = '') => h('span', { class: 'sk-texto ' + cls });
+    const altSlot = h('div', { class: 'tit-alt-slot' }, alternativos(t, ''));
     const classifSlot = h('span', { class: 'badge-classif', hidden: true });
     const sepClassif = h('span', { class: 'sep', 'aria-hidden': 'true', hidden: true }, '•');
     const notasSlot = h('div', { class: 'tp-notas' });
     const trailerSlot = h('span', { class: 'trailer-slot' }, h('span', { class: 'sk-botao' }));
     const elencoLinha = h('p', { class: 'tp-elenco-linha', hidden: true });
     const ondeBox = h('div', { class: 'tp-onde' }, sk('larga'));
-    const infoLista = h('dl', { class: 'tp-ficha' });
+    const infoLista = h('div', { class: 'info-grade' });
     const abaBox = h('div', { class: 'tp-aba-corpo' });
     const relacionadosBox = h('section', { class: 'bloco-home tp-relacionados', hidden: true });
     let gradeEl = null;
@@ -85,20 +86,21 @@ export function telaTitulo({ raiz, ativa, params }) {
 
     function pintarInfo() {
       const c = (d && d.curiosidades) || {};
-      const linha = (rot, val) => (val ? [h('dt', null, rot), h('dd', null, val)] : null);
+      const item = (ic, rot, val) => (val ? h('div', { class: 'info-item' }, h('span', { class: 'info-ico' }, icone(ic, 18)), h('div', null, h('small', null, rot), h('strong', null, val))) : null);
       const fmt = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR') : '');
       montar(infoLista,
-        linha('Categoria', rotuloCategoria(t)),
-        linha('Lançamento', d ? fmt(d.lancamento) : (t.ano ? String(t.ano) : '')),
-        linha('Situação', c.situacao),
-        linha('Temporadas', c.temporadas ? `${c.temporadas} (${c.episodios} episódios)` : ''),
-        linha('Emissora', c.emissoras && c.emissoras.join(', ')),
-        linha('Título original', c.titulo_original && c.titulo_original !== t.nome ? c.titulo_original : ''),
-        linha('Direção' + (t.tipo === 'filme' ? '' : ' (criação)'), d && d.direcao.join(', ')),
-        linha('Roteiro', d && d.roteiro.join(', ')),
-        linha('País', d && d.pais.join(', ')),
-        linha('Distribuição', d && d.produtoras.join(', ')),
-        linha('Idioma original', d && d.idioma ? d.idioma.toUpperCase() : ''));
+        item('grade', 'Categoria', rotuloCategoria(t)),
+        item('calendario', 'Lançamento', d ? fmt(d.lancamento) : (t.ano ? String(t.ano) : '')),
+        item('camera', t.tipo === 'filme' ? 'Direção' : 'Criação', d && d.direcao.join(', ')),
+        item('editar', 'Roteiro', d && d.roteiro.join(', ')),
+        item('relogio', 'Situação', c.situacao),
+        item('miniserie', 'Temporadas', c.temporadas ? `${c.temporadas} (${c.episodios} episódios)` : ''),
+        item('olho', 'Emissora', c.emissoras && c.emissoras.join(', ')),
+        item('globo', 'País', d && d.pais.join(', ')),
+        item('musical', 'Idioma original', d && d.idioma ? d.idioma.toUpperCase() : ''),
+        item('etiqueta', 'Distribuição', d && d.produtoras.join(', ')),
+        item('dinheiro', 'Orçamento', c.orcamento ? dinheiro(c.orcamento) : ''),
+        item('dinheiro', 'Bilheteria', c.bilheteria ? dinheiro(c.bilheteria) : ''));
     }
     pintarInfo();
 
@@ -121,14 +123,18 @@ export function telaTitulo({ raiz, ativa, params }) {
     function conteudoAba(k) {
       if (!d) return h('div', { class: 'tp-carregando' }, sk('larga'), sk(), sk('larga'));
       if (k === 'elenco') {
-        const el = d.elenco_completo || [], eq = d.equipe || [];
+        const el = (d.elenco_completo || []).slice(0, 10), eq = (d.equipe || []).slice(0, 10);
         const pessoa = (p, sub) => h('li', { class: 'pessoa' },
           p.foto ? h('img', { src: p.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { class: 'pessoa-sem' }, p.nome.slice(0, 1)),
           h('strong', null, p.nome), h('small', null, sub || ''));
+        const grade = (lista, sub) => h('ul', { class: 'pessoas-grade' }, lista.map((p) => pessoa(p, sub(p))));
+        const tmdb = linkTmdb(t, 'Veja mais no TMDB ↗');
+        if (tmdb) tmdb.href = tmdb.href.replace('?language', '/cast?language');
         return [
-          el.length ? [h('h3', null, 'Elenco'), carrossel(el.map((p) => h('ul', { class: 'pessoa-un' }, pessoa(p, p.personagem))), { rotulo: 'Elenco', livre: true })] : null,
-          eq.length ? [h('h3', null, 'Equipe'), h('ul', { class: 'equipe-grade' }, eq.map((p) => pessoa(p, p.cargo)))] : null,
-          !el.length && !eq.length ? h('p', { class: 'suave' }, 'O TMDB ainda não tem elenco e equipe para este título.') : null
+          el.length ? [h('h3', null, 'Elenco'), grade(el, (p) => p.personagem)] : null,
+          eq.length ? [h('h3', null, 'Equipe'), grade(eq, (p) => p.cargo)] : null,
+          !el.length && !eq.length ? h('p', { class: 'suave' }, 'O TMDB ainda não tem elenco e equipe para este título.') : null,
+          tmdb ? h('p', { class: 'mais-tmdb' }, tmdb) : null
         ];
       }
       if (k === 'info') {
@@ -137,12 +143,11 @@ export function telaTitulo({ raiz, ativa, params }) {
         return [
           c.tagline ? h('blockquote', { class: 'tp-tagline' }, '“' + c.tagline + '”') : null,
           infoLista, indicacao(t),
-          c.orcamento || c.bilheteria ? h('div', { class: 'fatos' }, fato('Orçamento', c.orcamento ? dinheiro(c.orcamento) : ''), fato('Bilheteria', c.bilheteria ? dinheiro(c.bilheteria) : '')) : null,
           c.palavras && c.palavras.length ? [h('h3', null, 'Palavras-chave'), h('div', { class: 'tp-tags' }, c.palavras.map((p) => h('span', { class: 'tag-gen estatica' }, p)))] : null
         ];
       }
       if (k === 'imagens') {
-        const im = d.imagens || [];
+        const im = (d.imagens || []).slice(0, 14);
         return im.length ? h('div', { class: 'imagens-grade' }, im.map((x) => h('button', { type: 'button', class: 'imagem-mini', 'aria-label': 'Ampliar imagem', onclick: () => ampliar(x.grande) },
           h('img', { src: x.mini, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' })))) : h('p', { class: 'suave' }, 'Sem imagens no TMDB para este título.');
       }
@@ -215,6 +220,7 @@ export function telaTitulo({ raiz, ativa, params }) {
     detalhesTmdb(t).then((r) => {
       if (!ativa()) return;
       d = r;
+      montar(altSlot, alternativos(t, d.titulo_en));
       if (d.classificacao) {
         classifSlot.setAttribute('data-c', d.classificacao);
         classifSlot.title = d.classificacao === 'L' ? 'Classificação indicativa: livre' : `Classificação indicativa: ${d.classificacao} anos`;
@@ -240,7 +246,7 @@ export function telaTitulo({ raiz, ativa, params }) {
           h('div', { class: 'tp-info' },
             t.generos.length ? h('div', { class: 'hero-tags' }, t.generos.map((g, k) => [k ? h('span', { class: 'tag-ponto', 'aria-hidden': 'true' }, '•') : null, h('a', { href: '#/catalogo', onclick: irGenero(g) }, g)])) : null,
             h('h1', null, t.nome),
-            alternativos(t),
+            altSlot,
             h('p', { class: 'tp-meta' }, ...metaLinha(t), sepClassif, classifSlot),
             notasSlot,
             h('p', { class: 'tp-sinopse' }, t.sinopse || 'Sem sinopse disponível.'),
@@ -300,16 +306,15 @@ export function telaTitulo({ raiz, ativa, params }) {
         h('span', null, quem[s.membro_id].nome.split(' ')[0]), s.nota !== null && s.nota !== undefined && k !== 'quero_ver' ? h('b', null, '★ ' + formatarNota(s.nota)) : null)))))));
   }
 
-  /** Até dois outros nomes do título (original e alternativos), diferentes do nome principal: "Psicose ou Psycho". */
-  function alternativos(t) {
+  /** Abaixo do nome: o título em inglês e, se for outro idioma, o título original (sem repetir o nome principal). */
+  function alternativos(t, en) {
     const vistos = new Set([t.nome.trim().toLowerCase()]);
-    const nomes = [t.titulo_original, ...(t.outros_titulos || [])].filter((n) => {
+    const nomes = [en, t.titulo_original].filter((n) => {
       const k = String(n || '').trim().toLowerCase();
       if (!k || vistos.has(k)) return false;
       vistos.add(k); return true;
-    }).slice(0, 2);
-    if (!nomes.length) return null;
-    return h('p', { class: 'tit-alt' }, nomes.map((n, i) => [i ? ' ' : '', h('span', { class: 'ou' }, 'ou'), ' ', h('span', { class: 'alt' }, n)]));
+    });
+    return nomes.length ? h('div', { class: 'tit-alt' }, nomes.map((n) => h('span', { class: 'alt' }, n))) : null;
   }
 
   /** Ano • duração (a classificação entra logo depois, pequena). */
