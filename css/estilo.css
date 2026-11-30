@@ -1721,3 +1721,38 @@ a.nt:hover { border-color: var(--ouro); }
 .painel-topo .btn-mini svg { display: block; }
 .painel-topo .btn-mini, .tp-hero .indicacao .btn-mini { border-radius: 50% !important; }
 .tp-hero .indicacao .btn-mini { width: 26px; height: 26px; background: #ffffff14; }
+
+/* ===== perfil: cabeçalho com a imagem toda, identidade em cima e números espaçados embaixo ===== */
+.perfil-topo { display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; min-height: 440px; max-height: 560px; aspect-ratio: 8 / 3; padding: 0; }
+.perfil-veu { background: linear-gradient(90deg, #17181bd9 0%, #17181b99 40%, #17181b33 70%, #17181b55 100%), linear-gradient(0deg, #17181bf0 0%, #17181bb3 22%, transparent 48%); }
+.perfil-topo .perfil-id { flex: 1; align-items: center; padding: 36px 44px 20px; gap: 30px; flex-wrap: nowrap; }
+.perfil-topo .perfil-id .avatar { flex: none; border-width: 3px; box-shadow: 0 10px 30px #000a; }
+.perfil-topo .perfil-nome { flex: 1; gap: 8px; min-width: 0; }
+.perfil-topo .perfil-nome h1 { font-size: clamp(2.2rem, 4vw, 3.4rem); line-height: 1.05; letter-spacing: -.01em; }
+.perfil-topo .desde { align-self: flex-start; padding: 3px 14px; border-radius: 99px; border: 1px solid var(--ouro); color: var(--ouro); opacity: 1; font-size: .85rem; font-weight: 700; }
+.perfil-topo .frase { color: #e4e6e9; font-style: normal; font-size: 1.05rem; max-width: 60ch; }
+.perfil-numeros { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid #ffffff1f; padding: 18px 20px 20px; }
+.perfil-numero { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 10px; border-left: 1px solid #ffffff1a; min-width: 0; }
+.perfil-numero:first-child { border-left: 0; }
+.pn-ico { color: var(--ouro); flex: none; display: grid; place-items: center; }
+.perfil-numero > div { display: grid; line-height: 1.15; min-width: 0; }
+.perfil-numero strong { font-size: 1.7rem; color: var(--ouro); }
+.perfil-numero span:not(.pn-ico) { font-weight: 700; }
+.perfil-numero small { color: var(--suave); font-size: .75rem; }
+.perfil-topo .perfil-favs { align-self: center; }
+.perfil-ferramentas { position: absolute; top: 14px; right: 14px; display: flex; gap: 8px; z-index: 2; }
+.perfil-ferramentas .btn-lapis { position: static; }
+.previa .banner { aspect-ratio: 8 / 3; max-height: none; }
+@media (max-width: 1199px) { .perfil-numeros { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; } .perfil-numero:nth-child(4) { border-left: 0; } }
+@media (max-width: 899px) {
+  .perfil-topo { aspect-ratio: auto; max-height: none; min-height: 0; }
+  .perfil-topo .perfil-id { flex-wrap: wrap; padding: 56px 20px 14px; gap: 16px; }
+  .perfil-topo .perfil-id .avatar { width: 96px !important; height: 96px !important; }
+  .perfil-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 10px; }
+  .perfil-numero:nth-child(odd) { border-left: 0; } .perfil-numero:nth-child(4) { border-left: 1px solid #ffffff1a; }
+}
+@media (max-width: 899px) {
+  .perfil-topo .desde { white-space: nowrap; }
+  .perfil-topo .perfil-nome { flex-basis: calc(100% - 120px); }
+  .perfil-topo .perfil-favs { flex-basis: 100%; display: flex; align-items: center; gap: 12px; }
+}

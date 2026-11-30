@@ -51,6 +51,20 @@ export function telaPerfil({ raiz, ativa, params }) {
     const indicados = titulos.filter((t) => t.adicionado_por === m.id);
     const favs = favoritos.filter((f) => f.membro_id === m.id && porId[f.titulo_id]).sort((a, b) => a.posicao - b.posicao).map((f) => porId[f.titulo_id]);
     const avaliacoes = deles.filter((s) => s.nota !== null || s.comentario).sort((a, b) => String(b.atualizado_em).localeCompare(String(a.atualizado_em)));
+    // horas e episódios assistidos (mesma conta das conquistas: 45 min por episódio de série)
+    let minutos = 0, episodios = 0;
+    deles.forEach((x) => {
+      const t = porId[x.titulo_id];
+      if (x.status === 'visto') minutos += t.tipo === 'filme' ? (t.duracao_min || 0) : (t.episodios || 0) * 45;
+      if (t.tipo !== 'serie') return;
+      const total = t.episodios || 0, temps = t.temporadas || 1;
+      if (x.status === 'visto') episodios += total;
+      else if ((x.status === 'assistindo' || x.status === 'abandonado') && x.episodio_atual) {
+        const tp = Number(x.temporada_atual) || 1;
+        episodios += Math.min(total || Infinity, Math.max(0, tp - 1) * (total / temps || 0) + Number(x.episodio_atual));
+      }
+    });
+    const horas = Math.floor(minutos / 60);
     const compat = meu ? null : compatibilidade(estado.membro.id, m.id, estado.catalogo);
 
     // ----- atividade (tudo o que a pessoa fez, do mais novo ao mais antigo) -----
@@ -145,6 +159,14 @@ export function telaPerfil({ raiz, ativa, params }) {
             h('span', { class: 'ev-info' }, h('strong', null, e.nome), h('small', { class: 'suave' }, String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + (e.local ? ' · ' + e.local : ''))))); }))
           : h('p', { class: 'suave' }, 'Nenhum evento confirmado por enquanto.'));
 
+    const numeros = [
+      ['olho', de('visto').length, 'vistos', 'títulos assistidos'],
+      ['marcador', de('quero_ver').length, 'quero ver', 'na fila'],
+      ['relogio', horas.toLocaleString('pt-BR') + 'h', 'horas', 'assistidas'],
+      ['play', Math.floor(episodios).toLocaleString('pt-BR'), 'episódios', 'assistidos'],
+      ['filme', indicados.length, 'indicações', 'ao catálogo'],
+      ['estrela', deles.filter((s) => s.nota !== null && s.nota !== undefined).length, 'avaliações', 'notas dadas']
+    ];
     montar(area,
       h('section', { class: 'perfil-topo' },
         banner(m),
@@ -153,17 +175,18 @@ export function telaPerfil({ raiz, ativa, params }) {
           h('a', { class: 'btn-lapis', href: '#/perfil/editar', 'aria-label': 'Editar perfil', title: 'Editar perfil' }, icone('editar', 16)),
           h('button', { type: 'button', class: 'btn-lapis', onclick: sair, 'aria-label': 'Sair da conta', title: 'Sair da conta' }, icone('sair', 16))) : null,
         h('div', { class: 'perfil-id' },
-          avatar(m, { tamanho: 112, cor: 'var(--ouro)' }),
+          avatar(m, { tamanho: 150, cor: 'var(--ouro)' }),
           h('div', { class: 'perfil-nome' },
             h('h1', null, m.nome),
-            m.frase ? h('p', { class: 'frase' }, m.frase) : null,
-            m.desde ? h('p', { class: 'desde' }, icone('calendario', 16), 'Membro desde ' + MESES[new Date(m.desde).getMonth()] + '/' + new Date(m.desde).getFullYear()) : null,
-            h('div', { class: 'estatisticas' }, [[de('visto').length, 'vistos'], [de('quero_ver').length, 'quero ver'], [indicados.length, 'indicações'], [deles.filter((s) => s.nota !== null).length, 'avaliações']].map(([n, r]) =>
-              h('div', null, h('strong', null, String(n)), h('span', null, r))))),
+            m.desde ? h('p', { class: 'desde' }, 'Membro desde ' + MESES[new Date(m.desde).getMonth()] + '/' + new Date(m.desde).getFullYear()) : null,
+            m.frase ? h('p', { class: 'frase' }, m.frase) : null),
           h('div', { class: 'perfil-favs', 'aria-label': 'Favoritos' },
             h('span', { class: 'perfil-favs-rotulo' }, h('span', { class: 'ouro' }, '★'), ' Favoritos'),
             favs.length ? h('div', { class: 'mini-favs' }, favs.map((t) => h('a', { href: '#/titulo/' + t.id, title: t.nome, 'aria-label': t.nome }, capa(t))))
-              : h('span', { class: 'pequeno' }, meu ? h('a', { href: '#/perfil/editar' }, 'Escolher favoritos') : 'Sem favoritos')))),
+              : h('span', { class: 'pequeno' }, meu ? h('a', { href: '#/perfil/editar' }, 'Escolher favoritos') : 'Sem favoritos'))),
+        h('div', { class: 'perfil-numeros', role: 'list' }, numeros.map(([ic, n, rot, sub]) =>
+          h('div', { class: 'perfil-numero', role: 'listitem' }, h('span', { class: 'pn-ico' }, icone(ic, 30)),
+            h('div', null, h('strong', null, String(n)), h('span', null, rot), h('small', null, sub)))))),
       blocoConquistas,
       h('div', { class: 'perfil-corpo' },
         h('div', { class: 'perfil-principal' }, blocoAtividade, blocoAval),

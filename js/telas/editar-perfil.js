@@ -42,7 +42,7 @@ export function telaEditarPerfil({ raiz, ativa }) {
       } catch (err) { erroFoto.textContent = err.message; }
     };
     const arquivoAvatar = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'sr-only', id: 'foto-avatar', onchange: enviar('avatar', 400, 400) });
-    const arquivoBanner = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'sr-only', id: 'foto-banner', onchange: enviar('banner', 1600, 400) });
+    const arquivoBanner = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', class: 'sr-only', id: 'foto-banner', onchange: enviar('banner', 1600, 600) });
 
     // ---- dados
     const nome = h('input', { id: 'nome', maxlength: '40', value: eu.nome });
@@ -142,7 +142,7 @@ export function telaEditarPerfil({ raiz, ativa }) {
     const cartaoFotos = h('section', { class: 'card' },
       h('h2', null, 'Fotos'),
       previa, arquivoAvatar, arquivoBanner,
-      h('p', { class: 'dica-fina' }, 'Passe o mouse sobre a imagem e clique para trocar. Foto: 400×400 · Banner: 1600×400 · JPG, PNG ou WebP. Você enquadra antes de enviar.'),
+      h('p', { class: 'dica-fina' }, 'Passe o mouse sobre a imagem e clique para trocar. Foto: 400×400 · Banner: 1600×600 (o mais importante fica no centro: as bordas de cima e de baixo podem ser cortadas em telas largas) · JPG, PNG ou WebP. Você enquadra antes de enviar.'),
       erroFoto);
     const cartaoFavs = h('section', { class: 'card form-edicao' },
       h('h2', null, 'Títulos favoritos'),
