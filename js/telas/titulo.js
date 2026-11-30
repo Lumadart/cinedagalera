@@ -94,13 +94,11 @@ export function telaTitulo({ raiz, ativa, params }) {
         item('camera', t.tipo === 'filme' ? 'Direção' : 'Criação', d && d.direcao.join(', ')),
         item('editar', 'Roteiro', d && d.roteiro.join(', ')),
         item('relogio', 'Situação', c.situacao),
-        item('miniserie', 'Temporadas', c.temporadas ? `${c.temporadas} (${c.episodios} episódios)` : ''),
         item('olho', 'Emissora', c.emissoras && c.emissoras.join(', ')),
         item('globo', 'País', d && d.pais.join(', ')),
         item('musical', 'Idioma original', d && d.idioma ? d.idioma.toUpperCase() : ''),
         item('etiqueta', 'Distribuição', d && d.produtoras.join(', ')),
-        item('dinheiro', 'Orçamento', c.orcamento ? dinheiro(c.orcamento) : ''),
-        item('dinheiro', 'Bilheteria', c.bilheteria ? dinheiro(c.bilheteria) : ''));
+        null);
     }
     pintarInfo();
 
@@ -114,11 +112,14 @@ export function telaTitulo({ raiz, ativa, params }) {
     }
 
     // ---------- abas ----------
-    function pintarAba() {
+    const animar = (el) => { if (!el) return; el.classList.remove('aba-entra'); void el.offsetWidth; el.classList.add('aba-entra'); };
+    function pintarAba(porClique) {
       const lista = h('div', { class: 'tp-abas', role: 'tablist' }, ABAS.map(([k, nomeAba]) =>
-        h('button', { type: 'button', role: 'tab', class: 'tp-aba' + (abaAtual === k ? ' ligado' : ''), 'aria-selected': String(abaAtual === k), onclick: () => { abaAtual = k; pintarAba(); } }, nomeAba)));
-      abaBox.replaceChildren(...[lista, abaAtual === 'geral' ? null : h('div', { class: 'tp-aba-painel', role: 'tabpanel' }, conteudoAba(abaAtual))].filter(Boolean));
+        h('button', { type: 'button', role: 'tab', class: 'tp-aba' + (abaAtual === k ? ' ligado' : ''), 'aria-selected': String(abaAtual === k), onclick: () => { if (abaAtual !== k) { abaAtual = k; pintarAba(true); } } }, nomeAba)));
+      const painel = abaAtual === 'geral' ? null : h('div', { class: 'tp-aba-painel', role: 'tabpanel' }, conteudoAba(abaAtual));
+      abaBox.replaceChildren(...[lista, painel].filter(Boolean));
       if (gradeEl) { gradeEl.hidden = abaAtual !== 'geral'; relacionadosBox.hidden = abaAtual !== 'geral' || !relacionadosBox.childElementCount; }
+      if (porClique) { if (painel) animar(painel); else { animar(gradeEl); animar(relacionadosBox); } }
     }
     function conteudoAba(k) {
       if (!d) return h('div', { class: 'tp-carregando' }, sk('larga'), sk(), sk('larga'));
@@ -139,12 +140,27 @@ export function telaTitulo({ raiz, ativa, params }) {
       }
       if (k === 'info') {
         const c = d.curiosidades || {};
-        const fato = (rot, v) => (v ? h('div', { class: 'fato' }, h('small', null, rot), h('strong', null, v)) : null);
-        return [
+        const compacto = (n) => 'US$ ' + n.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+        const tile = (ic, rot, val, dica) => (val ? h('div', { class: 'num-tile', title: dica || null }, h('span', { class: 'info-ico' }, icone(ic, 18)), h('strong', null, val), h('small', null, rot)) : null);
+        const retorno = c.orcamento && c.bilheteria ? '×' + (c.bilheteria / c.orcamento).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '';
+        const tiles = t.tipo === 'filme'
+          ? [tile('dinheiro', 'Orçamento', c.orcamento ? compacto(c.orcamento) : '', c.orcamento ? dinheiro(c.orcamento) : ''),
+            tile('dinheiro', 'Bilheteria', c.bilheteria ? compacto(c.bilheteria) : '', c.bilheteria ? dinheiro(c.bilheteria) : ''),
+            tile('estrela', 'Retorno sobre o orçamento', retorno)]
+          : [tile('miniserie', c.temporadas === 1 ? 'Temporada' : 'Temporadas', c.temporadas ? String(c.temporadas) : ''),
+            tile('grade', 'Episódios', c.episodios ? String(c.episodios) : ''),
+            tile('estrela', 'Votos no TMDB', d.votos ? d.votos.toLocaleString('pt-BR') : '')];
+        const links = [linkTmdb(t, 'Ver no TMDB ↗'), d.imdb_id ? h('a', { class: 'btn-sec', href: `https://www.imdb.com/title/${d.imdb_id}/`, target: '_blank', rel: 'noopener noreferrer' }, 'Ver no IMDb ↗') : null].filter(Boolean);
+        links.forEach((l) => { l.classList.add('btn-sec'); });
+        return h('div', { class: 'info-aba' },
           c.tagline ? h('blockquote', { class: 'tp-tagline' }, '“' + c.tagline + '”') : null,
-          infoLista, indicacao(t),
-          c.palavras && c.palavras.length ? [h('h3', null, 'Palavras-chave'), h('div', { class: 'tp-tags' }, c.palavras.map((p) => h('span', { class: 'tag-gen estatica' }, p)))] : null
-        ];
+          h('div', { class: 'info-layout' },
+            h('section', { class: 'info-bloco' }, h('h3', null, 'Ficha técnica'), infoLista),
+            h('div', { class: 'info-lado' },
+              tiles.some(Boolean) ? h('section', { class: 'info-bloco' }, h('h3', null, t.tipo === 'filme' ? 'Em números' : 'A série em números'), h('div', { class: 'num-tiles' }, tiles)) : null,
+              h('section', { class: 'info-bloco' }, h('h3', null, 'Quem indicou'), indicacao(t)))),
+          c.palavras && c.palavras.length ? h('section', { class: 'info-bloco' }, h('h3', null, 'Palavras-chave'), h('div', { class: 'tp-tags' }, c.palavras.map((p) => h('span', { class: 'tag-gen estatica' }, p)))) : null,
+          links.length ? h('div', { class: 'info-links' }, links) : null);
       }
       if (k === 'imagens') {
         const im = (d.imagens || []).slice(0, 14);
@@ -171,14 +187,20 @@ export function telaTitulo({ raiz, ativa, params }) {
     }
     pintarAba();
 
+    /** Relacionados: o que o TMDB recomenda para este título e já está no catálogo, ou o que tem 2+ gêneros em comum
+     *  (1 gênero só conta se a categoria for a mesma). Quem pontua mais aparece primeiro. */
     function pintarRelacionados() {
-      const outros = estado.catalogo.titulos.filter((x) => x.id !== t.id);
-      const mesmo = (x) => x.tipo === t.tipo;
-      const ids = new Set(); const lista = [];
-      const add = (x) => { if (x && !ids.has(x.id) && x.id !== t.id) { ids.add(x.id); lista.push(x); } };
-      ((d && d.recomendados) || []).forEach((r) => add(outros.find((x) => String(x.tmdb_id) === String(r.tmdb_id) && mesmo(x))));
-      outros.filter((x) => x.generos.some((g) => t.generos.includes(g))).sort((a, b) => b.generos.filter((g) => t.generos.includes(g)).length - a.generos.filter((g) => t.generos.includes(g)).length).forEach(add);
-      const final = lista.slice(0, 15);
+      const recs = new Set(((d && d.recomendados) || []).map((r) => String(r.tmdb_id)));
+      const gs = new Set(t.generos);
+      const pontuados = estado.catalogo.titulos.filter((x) => x.id !== t.id).map((x) => {
+        const comuns = x.generos.filter((g) => gs.has(g)).length;
+        const rec = recs.has(String(x.tmdb_id)) && x.tipo === t.tipo;
+        const mesmaCat = x.categoria === t.categoria;
+        const serve = rec || (comuns > 0 && comuns >= Math.min(2, gs.size) && (comuns >= 2 || mesmaCat));
+        const pontos = (rec ? 10 : 0) + comuns * 2 + (mesmaCat ? 1 : 0) + (x.ano && t.ano && Math.abs(x.ano - t.ano) <= 10 ? 1 : 0);
+        return { x, serve, pontos };
+      }).filter((o) => o.serve).sort((a, b) => b.pontos - a.pontos || (b.x.nota_tmdb || 0) - (a.x.nota_tmdb || 0));
+      const final = pontuados.slice(0, 15).map((o) => o.x);
       relacionadosBox.hidden = !final.length || abaAtual !== 'geral';
       montar(relacionadosBox,
         h('div', { class: 'titulo-secao' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('grade', 20)), 'Títulos relacionados')),
@@ -189,17 +211,25 @@ export function telaTitulo({ raiz, ativa, params }) {
     // ---------- exibição / eventos / ficha ----------
     const exibSlot = h('p', { class: 'tit-exibido', hidden: true });
     const eventosBox = h('div', { class: 'tp-eventos' });
+    /** Só o que não aparece em "Quem assistiu": indicação, notas e críticas, e eventos com o título. */
     function pintarAtividades() {
-      const feed = linhas.filter((s) => s.atualizado_em).sort((a, b) => String(b.atualizado_em).localeCompare(String(a.atualizado_em))).slice(0, 6);
-      montar(eventosBox,
-        eventosDoTitulo.length ? h('ul', { class: 'tp-ev-lista' }, eventosDoTitulo.map((e) =>
-          h('li', null, icone('calendario', 16), h('div', null, h('a', { href: '#/evento/' + e.id }, e.nome), h('small', { class: 'suave' }, periodoEvento(e)))))) : null,
-        feed.length ? h('ul', { class: 'atividade' }, feed.map((s) => {
-          const m = quem[s.membro_id];
-          return h('li', null, avatar(m, { tamanho: 32, cor: COR_STATUS[s.status] }),
-            h('div', { class: 'at-texto' }, h('span', null, h('strong', null, m.nome.split(' ')[0]), ' ' + VERBO[s.status]), h('span', { class: 'suave pequeno' }, haQuanto(s.atualizado_em))));
-        })) : null,
-        !feed.length && !eventosDoTitulo.length ? h('p', { class: 'suave' }, 'Nada por aqui ainda. Quando alguém marcar este título ou ele entrar num evento, aparece aqui.') : null);
+      const itens = [];
+      const indicador = quem[t.adicionado_por];
+      if (indicador && t.criado_em) itens.push({ quando: t.criado_em, ic: 'mais', node: h('span', null, h('strong', null, indicador.nome.split(' ')[0]), ' indicou este título') });
+      linhas.forEach((s) => {
+        const temNota = s.status !== 'quero_ver' && s.nota !== null && s.nota !== undefined;
+        if (!s.atualizado_em || (!temNota && !s.comentario)) return;
+        const m = quem[s.membro_id];
+        itens.push({ quando: s.atualizado_em, ic: s.comentario ? 'comentario' : 'estrela',
+          node: h('span', null, h('strong', null, m.nome.split(' ')[0]), temNota ? ' deu nota ' : ' comentou', temNota ? h('b', { class: 'ouro' }, formatarNota(s.nota)) : null, temNota && s.comentario ? ' e comentou' : '') });
+      });
+      eventosDoTitulo.forEach((e) => itens.push({ quando: e.inicio, ic: 'calendario',
+        node: h('span', null, 'Na programação de ', h('a', { href: '#/evento/' + e.id }, e.nome)), sub: periodoEvento(e) }));
+      itens.sort((a, b) => String(b.quando).localeCompare(String(a.quando)));
+      montar(eventosBox, itens.length ? h('ul', { class: 'tp-feed' }, itens.slice(0, 7).map((i) =>
+        h('li', null, h('span', { class: 'tp-feed-ico' }, icone(i.ic, 15)),
+          h('div', null, i.node, h('small', { class: 'suave' }, i.sub || haQuanto(i.quando))))))
+        : h('p', { class: 'suave' }, 'Nada por aqui ainda. Notas, críticas e eventos com este título aparecem aqui.'));
     }
     pintarAtividades();
     const mostrarExibicao = (quando, evento) => {
@@ -364,7 +394,6 @@ export function telaTitulo({ raiz, ativa, params }) {
     const marcaram = membros.filter((m) => porMembro[m.id]).sort((a, b) =>
       (porMembro[b.id].comentario ? 1 : 0) - (porMembro[a.id].comentario ? 1 : 0) ||
       ORDEM_STATUS[porMembro[a.id].status] - ORDEM_STATUS[porMembro[b.id].status] || a.nome.localeCompare(b.nome, 'pt-BR'));
-    const faltam = membros.filter((m) => !porMembro[m.id]).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     let filtro = 'todos';
 
     const estrelasTexto = (n) => { const c = Math.round(n / 2); return '★'.repeat(c) + '☆'.repeat(5 - c); };
@@ -420,9 +449,7 @@ export function telaTitulo({ raiz, ativa, params }) {
       h('div', { class: 'grupo-topo' },
         h('h2', null, h('span', { class: 'ico-ouro' }, icone('estrela', 20)), 'Avaliações da comunidade'),
         h('span', { class: 'suave av-contagem' }, `${linhas.length} de ${membros.length} já marcaram`)),
-      marcaram.length ? [filtros, lista] : vazio,
-      faltam.length && marcaram.length ? h('div', { class: 'faltam' }, h('small', null, 'Ainda não marcaram'),
-        h('div', { class: 'faltam-avatares' }, faltam.map((m) => h('span', { class: 'faltam-item', title: m.nome }, avatar(m, { tamanho: 30 }), h('span', null, m.nome))))) : null
+      marcaram.length ? [filtros, lista] : vazio
     );
   }
 

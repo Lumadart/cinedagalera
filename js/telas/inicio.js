@@ -234,18 +234,22 @@ export function telaInicio({ raiz, ativa }) {
       h('div', { class: 'at-texto' }, h('span', null, h('strong', null, e.m.nome.split(' ')[0]), ' ' + e.txt + ' ', h('a', { href: '#/titulo/' + e.t.id }, e.t.nome)),
         h('span', { class: 'suave pequeno' }, haQuanto(e.quando))),
       h('a', { class: 'at-capa', href: '#/titulo/' + e.t.id, 'aria-label': e.t.nome, tabindex: '-1' }, capa(e.t)));
-    // os 4 primeiros ficam sempre; o resto desliza para baixo dentro do próprio card (com rolagem interna), sem empurrar a página
-    const extra = eventos.slice(4, 15);
-    const colapso = h('div', { class: 'at-colapso' + (atividadeAberta ? ' aberto' : '') }, h('div', { class: 'at-colapso-miolo' }, h('ul', { class: 'atividade' }, extra.map(item))));
-    const botao = h('button', { type: 'button', class: 'link-discreto centro', 'aria-expanded': String(atividadeAberta), onclick: () => {
-      atividadeAberta = !atividadeAberta;
-      colapso.classList.toggle('aberto', atividadeAberta); botao.setAttribute('aria-expanded', String(atividadeAberta));
-      botao.textContent = atividadeAberta ? 'Ver menos' : 'Ver todos';
-    } }, atividadeAberta ? 'Ver menos' : 'Ver todos');
-    botao.hidden = !extra.length;
+    // "Ver todos" abre um painel com a lista completa, em vez de esticar o card
+    const abrirTodos = () => {
+      const fechar = () => { fundo.classList.add('saindo'); document.removeEventListener('keydown', tecla); setTimeout(() => fundo.remove(), 180); };
+      const tecla = (e) => { if (e.key === 'Escape') fechar(); };
+      const fundo = h('div', { class: 'modal-fundo painel-fundo', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Atividade dos amigos', onclick: (e) => { if (e.target === fundo) fechar(); } },
+        h('div', { class: 'painel-atividade' },
+          h('div', { class: 'painel-topo' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('amigos', 20)), 'Atividade dos amigos'),
+            h('button', { type: 'button', class: 'btn-mini', 'aria-label': 'Fechar', onclick: fechar }, icone('fechar', 16))),
+          h('ul', { class: 'atividade' }, eventos.slice(0, 30).map(item))));
+      document.body.append(fundo); document.addEventListener('keydown', tecla);
+    };
     return h('section', { class: 'card lateral' },
       h('div', { class: 'titulo-secao' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('amigos', 20)), 'Atividade dos amigos')),
-      eventos.length ? [h('ul', { class: 'atividade' }, eventos.slice(0, 4).map(item)), colapso, botao] : h('p', { class: 'suave' }, 'Quando a comunidade marcar títulos, a atividade aparece aqui.'));
+      eventos.length ? [h('ul', { class: 'atividade' }, eventos.slice(0, 4).map(item)),
+        eventos.length > 4 ? h('button', { type: 'button', class: 'link-discreto centro', onclick: abrirTodos }, 'Ver todos') : null]
+        : h('p', { class: 'suave' }, 'Quando a comunidade marcar títulos, a atividade aparece aqui.'));
   }
 
   /** Gêneros que mais receberam marcações nos últimos 30 dias (ou no histórico, se não houve nenhuma). */
