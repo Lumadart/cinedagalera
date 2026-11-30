@@ -1773,3 +1773,71 @@ a.nt:hover { border-color: var(--ouro); }
 .perfil-linha2 .aval-grade { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1099px) { .perfil-linha1, .perfil-linha2 { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 899px) { .perfil-topo { aspect-ratio: auto; max-height: none; min-height: 0; } }
+
+/* ===== página Conquistas: resumo + pódio, disputadas em carrossel, grade com filtros ===== */
+.med-pagina { gap: 22px; }
+.med-pagina .titulo-linha h1 { display: flex; align-items: center; gap: 10px; }
+.med-topo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 22px; align-items: stretch; }
+.med-resumo { display: flex; align-items: center; gap: 24px; padding: 22px; }
+.med-nums { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.med-num { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--card2); border: 1px solid var(--borda); border-radius: 16px; }
+.med-num-ico { color: var(--ouro); display: grid; place-items: center; flex: none; }
+.med-num > div { display: grid; line-height: 1.2; min-width: 0; }
+.med-num strong { font-size: 1.7rem; color: var(--ouro); }
+.med-num span:not(.med-num-ico) { color: var(--suave); font-size: .85rem; }
+.med-anel-caixa { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; flex: none; }
+.med-anel { width: 112px; height: 112px; }
+.med-anel-caixa span { display: grid; font-weight: 700; } .med-anel-caixa small { color: var(--suave); font-weight: 400; }
+.med-podio { padding: 20px 22px; display: flex; flex-direction: column; }
+.podio { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin-top: 8px; }
+.podio-lugar { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; text-decoration: none; color: inherit; min-width: 0; }
+.podio-lugar strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podio-lugar small { color: var(--suave); font-size: .78rem; }
+.podio-lugar.eu strong { color: var(--ouro); }
+.podio-base { width: 100%; display: grid; place-items: start center; padding-top: 8px; font-weight: 800; font-size: 1.3rem; color: var(--ouro); background: linear-gradient(180deg, #F5B94233, #F5B94208); border: 1px solid #F5B94244; border-bottom: 0; border-radius: 12px 12px 0 0; }
+.podio-lugar.p1 .podio-base { height: 84px; } .podio-lugar.p2 .podio-base { height: 62px; } .podio-lugar.p3 .podio-base { height: 46px; }
+.podio-voce { margin: 10px 0 0; text-align: center; color: var(--suave); font-size: .88rem; }
+.med-secao-card { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.med-secao-card .titulo-secao { margin: 0; }
+.disp-setas { display: flex; gap: 8px; }
+.disp-pista { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 32px) / 3); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 2px 8px; }
+.disp-pista::-webkit-scrollbar { display: none; }
+.disp-card { scroll-snap-align: start; display: flex; align-items: center; gap: 16px; padding: 18px; background: var(--card2); border: 1px solid var(--borda); border-radius: 18px; cursor: pointer; transition: border-color .2s, transform .2s; }
+.disp-card:hover { border-color: #F5B94266; transform: translateY(-2px); }
+.disp-card.minha { border-color: var(--ouro); background: linear-gradient(135deg, #F5B9421f, var(--card2) 60%); }
+.disp-texto { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.disp-texto strong { font-size: 1.05rem; }
+.disp-texto p { margin: 0; color: var(--suave); font-size: .84rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.disp-dono { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; }
+.disp-dono b { color: var(--ouro); } .disp-dono small { color: var(--suave); }
+.med-todas-topo { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.med-busca { max-width: 260px; }
+.med-secao-card .abas-linha { margin: 0; overflow-x: auto; }
+.med-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.med-chip { padding: 5px 14px; border-radius: 99px; border: 1px solid var(--borda2); background: none; color: var(--suave); font: inherit; font-size: .85rem; cursor: pointer; transition: all .2s; }
+.med-chip:hover { color: var(--texto); } .med-chip.ligado { color: var(--ouro); border-color: var(--ouro); background: #F5B9421a; }
+.med-grade2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; align-items: stretch; }
+.med-c { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px; min-height: 112px; background: var(--card2); border: 1px solid var(--borda); border-radius: 16px; cursor: pointer; transition: border-color .2s, transform .2s; }
+.med-c:hover { border-color: #F5B94255; transform: translateY(-2px); }
+.med-c.concluidas { border-color: #F5B94244; background: linear-gradient(135deg, #F5B9421a, var(--card2) 55%); }
+.med-c.bloqueadas { opacity: .8; }
+.med-c-texto { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.med-c-texto strong { font-size: .98rem; line-height: 1.2; padding-right: 54px; }
+.med-c-texto p { margin: 0; color: var(--suave); font-size: .82rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.med-c-prog { display: grid; gap: 4px; margin-top: 2px; }
+.med-c-prog small { display: flex; justify-content: space-between; gap: 8px; color: var(--suave); font-size: .76rem; } .med-c-prog b { color: var(--texto); }
+.med-barra { height: 6px; border-radius: 99px; background: #ffffff14; overflow: hidden; display: block; }
+.med-barra > span { display: block; height: 100%; border-radius: inherit; background: var(--ouro); transition: width .5s; }
+.med-c-estado { color: var(--suave); font-size: .78rem; }
+.med-c.concluidas .med-c-estado { color: var(--ouro); font-weight: 700; }
+.med-c-nivel { position: absolute; top: 10px; right: 10px; padding: 2px 9px; border-radius: 99px; background: #F5B94222; color: var(--ouro); font-size: .72rem; font-weight: 700; }
+.med-c-nivel.ok { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; }
+.med-mais { display: flex; justify-content: center; } .med-mais:empty { display: none; }
+.med-detalhe { width: min(760px, 100%); }
+.med-detalhe .med-niveis { overflow-y: auto; scrollbar-width: thin; padding-right: 4px; }
+.med-tipo { color: var(--suave); text-transform: uppercase; letter-spacing: .08em; font-size: .72rem; }
+.med-det-unica { display: flex; align-items: center; gap: 20px; padding: 8px 0 4px; }
+@media (max-width: 1099px) { .med-topo { grid-template-columns: minmax(0, 1fr); } .disp-pista { grid-auto-columns: calc((100% - 16px) / 2); } }
+@media (max-width: 699px) { .med-resumo { flex-direction: column; align-items: stretch; } .med-anel-caixa { flex-direction: row; justify-content: center; } .disp-pista { grid-auto-columns: 88%; } .med-grade2 { grid-template-columns: minmax(0, 1fr); } .med-busca { max-width: none; width: 100%; } }
+.gira-dir { display: grid; transform: rotate(-90deg); }
+.podio { padding-bottom: 0; } .med-podio { padding-bottom: 0; } .podio-voce { padding-bottom: 14px; }
