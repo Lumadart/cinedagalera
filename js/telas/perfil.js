@@ -11,14 +11,14 @@ const ABAS = [['tudo', 'Tudo'], ['assistindo', 'Assistindo'], ['visto', 'Vistos'
 const VERBO = { visto: 'Viu', assistindo: 'Está assistindo', quero_ver: 'Quer ver', abandonado: 'Abandonou', indicou: 'Indicou' };
 const ICONE_ACAO = { visto: 'check', assistindo: 'play', quero_ver: 'marcador', abandonado: 'fechar', indicou: 'estrela' };
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const PASSO = 8;
+const PASSO = 6;
 
 const estrelas = (nota) => { const n = Math.round(nota / 2); return '★'.repeat(n) + '☆'.repeat(5 - n); };
 
 export function telaPerfil({ raiz, ativa, params }) {
   const area = h('div', { class: 'perfil' }, esqueleto('lista', 4));
   const id = params.id || estado.membro.id;
-  let aba = 'tudo', mostrando = PASSO, mostrandoAval = 6;
+  let aba = 'tudo', mostrando = PASSO, mostrandoAval = 4;
   let conquistas = null, erroConquistas = '';     // medalhas: buscadas só quando a tela abre
   let proximos = null;                           // eventos em que a pessoa vai
   montar(raiz, casca('perfil', area));
@@ -102,7 +102,7 @@ export function telaPerfil({ raiz, ativa, params }) {
     const blocoAval = h('section', { class: 'card' },
       h('div', { class: 'titulo-secao' }, h('h2', null, meu ? 'Suas avaliações' : 'Avaliações de ' + primeiro), h('span', { class: 'suave pequeno' }, String(avaliacoes.length))),
       avaliacoes.length ? h('div', { class: 'aval-grade' }, avaliacoes.slice(0, mostrandoAval).map(cartaoAval)) : h('p', { class: 'suave' }, meu ? 'Dê nota e escreva o que achou na página de um título.' : 'Ainda sem avaliações.'),
-      avaliacoes.length > mostrandoAval ? h('button', { type: 'button', class: 'link-discreto', onclick: () => { mostrandoAval += 6; desenhar(); } }, `Ver mais (${avaliacoes.length - mostrandoAval})`) : null);
+      avaliacoes.length > mostrandoAval ? h('button', { type: 'button', class: 'link-discreto', onclick: () => { mostrandoAval += 4; desenhar(); } }, `Ver mais (${avaliacoes.length - mostrandoAval})`) : null);
 
     // ----- lateral -----
     const blocoCompat = compat ? h('section', { class: 'card compat', 'aria-label': 'Compatibilidade' },
@@ -187,10 +187,8 @@ export function telaPerfil({ raiz, ativa, params }) {
         h('div', { class: 'perfil-numeros', role: 'list' }, numeros.map(([ic, n, rot, sub]) =>
           h('div', { class: 'perfil-numero', role: 'listitem' }, h('span', { class: 'pn-ico' }, icone(ic, 30)),
             h('div', null, h('strong', null, String(n)), h('span', null, rot), h('small', null, sub)))))),
-      blocoConquistas,
-      h('div', { class: 'perfil-corpo' },
-        h('div', { class: 'perfil-principal' }, blocoAtividade, blocoAval),
-        h('aside', { class: 'perfil-lateral' }, blocoCompat, blocoGeneros, blocoEventos))
+      h('div', { class: 'perfil-linha1' }, blocoConquistas, h('aside', { class: 'perfil-lateral' }, blocoCompat, blocoGeneros, blocoEventos)),
+      h('div', { class: 'perfil-linha2' }, blocoAtividade, blocoAval)
     );
   }
 }

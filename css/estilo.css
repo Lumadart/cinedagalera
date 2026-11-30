@@ -1756,3 +1756,20 @@ a.nt:hover { border-color: var(--ouro); }
   .perfil-topo .perfil-nome { flex-basis: calc(100% - 120px); }
   .perfil-topo .perfil-favs { flex-basis: 100%; display: flex; align-items: center; gap: 12px; }
 }
+
+/* ===== perfil: hero mais baixo e página em duas linhas aproveitando a largura ===== */
+.perfil-topo { min-height: 300px; max-height: 380px; aspect-ratio: 16 / 5; }
+.perfil-topo .perfil-id { padding: 28px 40px 14px; }
+.perfil-topo .perfil-id .avatar { width: 130px !important; height: 130px !important; }
+.perfil-numeros { padding: 14px 20px 16px; }
+.perfil-numero { align-items: flex-start; }
+.pn-ico { height: 1.96rem; }
+.perfil-numero > div { gap: 1px; }
+.perfil-linha1 { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: stretch; margin-top: 22px; }
+.perfil-linha1 .perfil-medalhas { margin: 0; display: flex; flex-direction: column; }
+.perfil-linha1 .perfil-med-rodape { margin-top: auto; }
+.perfil-linha2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; align-items: stretch; margin-top: 22px; }
+.perfil-linha2 > .card { padding: 20px; }
+.perfil-linha2 .aval-grade { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1099px) { .perfil-linha1, .perfil-linha2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 899px) { .perfil-topo { aspect-ratio: auto; max-height: none; min-height: 0; } }
