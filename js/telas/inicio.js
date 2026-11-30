@@ -248,7 +248,7 @@ export function telaInicio({ raiz, ativa }) {
     return h('section', { class: 'card lateral' },
       h('div', { class: 'titulo-secao' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('amigos', 20)), 'Atividade dos amigos')),
       eventos.length ? [h('ul', { class: 'atividade' }, eventos.slice(0, 4).map(item)),
-        eventos.length > 4 ? h('button', { type: 'button', class: 'link-discreto centro', onclick: abrirTodos }, 'Ver todos') : null]
+        eventos.length > 4 ? h('button', { type: 'button', class: 'btn-ver-todos', onclick: abrirTodos }, 'Ver todos', h('span', { 'aria-hidden': 'true' }, '›')) : null]
         : h('p', { class: 'suave' }, 'Quando a comunidade marcar títulos, a atividade aparece aqui.'));
   }
 

@@ -141,25 +141,23 @@ export function telaTitulo({ raiz, ativa, params }) {
       if (k === 'info') {
         const c = d.curiosidades || {};
         const compacto = (n) => 'US$ ' + n.toLocaleString('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
-        const tile = (ic, rot, val, dica) => (val ? h('div', { class: 'num-tile', title: dica || null }, h('span', { class: 'info-ico' }, icone(ic, 18)), h('strong', null, val), h('small', null, rot)) : null);
+        const linha = (ic, rot, val, dica) => (val ? h('li', { title: dica || null }, h('span', { class: 'info-ico' }, icone(ic, 18)), h('span', { class: 'num-rot' }, rot), h('strong', null, val)) : null);
         const retorno = c.orcamento && c.bilheteria ? '×' + (c.bilheteria / c.orcamento).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '';
-        const tiles = t.tipo === 'filme'
-          ? [tile('dinheiro', 'Orçamento', c.orcamento ? compacto(c.orcamento) : '', c.orcamento ? dinheiro(c.orcamento) : ''),
-            tile('dinheiro', 'Bilheteria', c.bilheteria ? compacto(c.bilheteria) : '', c.bilheteria ? dinheiro(c.bilheteria) : ''),
-            tile('estrela', 'Retorno sobre o orçamento', retorno)]
-          : [tile('miniserie', c.temporadas === 1 ? 'Temporada' : 'Temporadas', c.temporadas ? String(c.temporadas) : ''),
-            tile('grade', 'Episódios', c.episodios ? String(c.episodios) : ''),
-            tile('estrela', 'Votos no TMDB', d.votos ? d.votos.toLocaleString('pt-BR') : '')];
+        const numeros = (t.tipo === 'filme'
+          ? [linha('dinheiro', 'Orçamento', c.orcamento ? compacto(c.orcamento) : '', c.orcamento ? dinheiro(c.orcamento) : ''),
+            linha('dinheiro', 'Bilheteria', c.bilheteria ? compacto(c.bilheteria) : '', c.bilheteria ? dinheiro(c.bilheteria) : ''),
+            linha('raio', 'Retorno sobre o orçamento', retorno)]
+          : [linha('miniserie', c.temporadas === 1 ? 'Temporada' : 'Temporadas', c.temporadas ? String(c.temporadas) : ''),
+            linha('grade', 'Episódios', c.episodios ? String(c.episodios) : ''),
+            linha('estrela', 'Votos no TMDB', d.votos ? d.votos.toLocaleString('pt-BR') : '')]).filter(Boolean);
         const links = [linkTmdb(t, 'Ver no TMDB ↗'), d.imdb_id ? h('a', { class: 'btn-sec', href: `https://www.imdb.com/title/${d.imdb_id}/`, target: '_blank', rel: 'noopener noreferrer' }, 'Ver no IMDb ↗') : null].filter(Boolean);
         links.forEach((l) => { l.classList.add('btn-sec'); });
         return h('div', { class: 'info-aba' },
-          c.tagline ? h('blockquote', { class: 'tp-tagline' }, '“' + c.tagline + '”') : null,
-          h('div', { class: 'info-layout' },
+          c.tagline ? h('blockquote', { class: 'tp-tagline' }, h('p', null, c.tagline)) : null,
+          h('div', { class: 'info-layout' + (numeros.length ? '' : ' so-ficha') },
             h('section', { class: 'info-bloco' }, h('h3', null, 'Ficha técnica'), infoLista),
-            h('div', { class: 'info-lado' },
-              tiles.some(Boolean) ? h('section', { class: 'info-bloco' }, h('h3', null, t.tipo === 'filme' ? 'Em números' : 'A série em números'), h('div', { class: 'num-tiles' }, tiles)) : null,
-              h('section', { class: 'info-bloco' }, h('h3', null, 'Quem indicou'), indicacao(t)))),
-          c.palavras && c.palavras.length ? h('section', { class: 'info-bloco' }, h('h3', null, 'Palavras-chave'), h('div', { class: 'tp-tags' }, c.palavras.map((p) => h('span', { class: 'tag-gen estatica' }, p)))) : null,
+            numeros.length ? h('section', { class: 'info-bloco' }, h('h3', null, t.tipo === 'filme' ? 'Em números' : 'A série em números'), h('ul', { class: 'num-linhas' }, numeros)) : null),
+          c.palavras && c.palavras.length ? h('section', { class: 'info-bloco' }, h('h3', null, 'Palavras-chave'), h('div', { class: 'tp-tags' }, c.palavras.map((p) => h('span', { class: 'chip-chave' }, p)))) : null,
           links.length ? h('div', { class: 'info-links' }, links) : null);
       }
       if (k === 'imagens') {
@@ -282,7 +280,8 @@ export function telaTitulo({ raiz, ativa, params }) {
             h('p', { class: 'tp-sinopse' }, t.sinopse || 'Sem sinopse disponível.'),
             elencoLinha,
             h('div', { class: 'tit-acoes' }, trailerSlot, botaoMinhaLista(t, desenhar), exibSlot)
-          )
+          ),
+          indicacao(t)
         )
       ),
       abaBox,
@@ -353,18 +352,18 @@ export function telaTitulo({ raiz, ativa, params }) {
     return itens.flatMap((x, i) => (i ? [h('span', { class: 'sep', 'aria-hidden': 'true' }, '•'), x] : [x]));
   }
 
+  /** Discreto, no canto do banner: quem indicou o título e o recado. */
   function indicacao(t) {
     const quem = estado.catalogo.membros.find((m) => m.id === t.adicionado_por);
     const pode = t.adicionado_por === estado.membro.id || estado.membro.admin;
     return h('div', { class: 'indicacao' },
-      h('small', null, 'Indicado por'),
       h('div', { class: 'indicador' },
-        quem ? avatar(quem, { tamanho: 36 }) : null,
+        quem ? avatar(quem, { tamanho: 26 }) : null,
         h('div', { class: 'indicador-texto' },
-          h('strong', null, quem ? quem.nome : '—'),
+          h('small', null, 'Indicado por ', h('strong', null, quem ? quem.nome : '—')),
           t.recado ? h('em', null, '“' + t.recado + '”') : null),
         pode ? h('button', { type: 'button', class: 'btn-mini', title: 'Editar categoria e recado', 'aria-label': 'Editar categoria e recado',
-          onclick: (e) => { editarTitulo(e.currentTarget.closest('.indicacao'), t); } }, icone('editar', 14)) : null
+          onclick: (e) => { editarTitulo(e.currentTarget.closest('.indicacao'), t); } }, icone('editar', 13)) : null
       )
     );
   }
