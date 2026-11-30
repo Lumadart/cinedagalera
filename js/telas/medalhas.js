@@ -4,11 +4,10 @@ import { chamar } from '../api.js';
 import { casca, esqueleto, avatar, normalizar } from '../ui.js';
 import { slotMedalha, qtd, valorDisputa, fmtNum, ROTULO_TIPO } from '../medalhas.js';
 
-const FILTROS = [['todas', 'Todas'], ['andamento', 'Em andamento'], ['concluidas', 'Concluídas'], ['bloqueadas', 'Bloqueadas']];
 const PASSO = 12;
 
 let dados = null, ranking = null;        // última resposta (a tela abre na hora e atualiza em seguida)
-const ui = { filtro: 'todas', grupo: 'todos', busca: '', mostrando: PASSO };
+const ui = { grupo: 'todos', busca: '', mostrando: PASSO };
 
 /** Situação da conquista para quem está olhando. */
 function situacao(b) {
@@ -49,9 +48,10 @@ export function telaMedalhas({ raiz, ativa }) {
     montar(area,
       h('div', { class: 'titulo-linha' }, h('div', null, h('h1', null, h('span', { class: 'ico-ouro' }, icone('trofeu', 28)), ' Conquistas'),
         h('p', { class: 'suave' }, 'Desafios, marcos e disputas que mostram a paixão do grupo pelo cinema.'))),
-      h('div', { class: 'med-topo' }, resumo(pct, andamento, minhasDisputadas.length), podio()),
+      resumo(pct, andamento, minhasDisputadas.length),
       disputadas.length ? secaoDisputadas(disputadas) : null,
-      secaoTodas(lista, grupos));
+      secaoTodas(lista, grupos),
+      podio());
   }
 
   // ----- resumo pessoal -----
@@ -100,10 +100,10 @@ export function telaMedalhas({ raiz, ativa }) {
       const membro = dono && estado.catalogo ? estado.catalogo.membros.find((x) => x.id === dono.id) : null;
       const minha = dono && dono.id === eu();
       return h('article', { class: 'disp-card' + (minha ? ' minha' : ''), tabindex: '0', onclick: () => detalhe(b), onkeydown: (e) => { if (e.key === 'Enter') detalhe(b); } },
-        slotMedalha({ chave: b.chave, nivel: 1, imagens: dados.imagens, tem: !!minha, tamanho: 84 }),
+        slotMedalha({ chave: b.chave, nivel: 1, imagens: dados.imagens, tem: !!minha, tamanho: 112 }),
         h('div', { class: 'disp-texto' },
           h('strong', null, b.nome),
-          h('p', null, b.descricao),
+          h('p', null, (b.descricao || '').replace(/\s*A disputa só começa com \d+ títulos de vantagem\.?/i, '')),
           dono ? h('div', { class: 'disp-dono' }, membro ? avatar(membro, { tamanho: 24 }) : null,
             h('span', null, minha ? 'Você é o campeão' : 'Campeão: ', minha ? null : h('b', null, dono.nome)),
             valorDisputa(b, dono.valor) ? h('small', null, valorDisputa(b, dono.valor)) : null)
@@ -122,18 +122,16 @@ export function telaMedalhas({ raiz, ativa }) {
 
   // ----- todas, com filtros -----
   function secaoTodas(lista, grupos) {
-    const contagem = (f) => lista.filter((b) => f === 'todas' || situacao(b) === f).length;
-    const filtroAbas = h('div', { class: 'abas abas-linha', role: 'tablist' }, FILTROS.map(([k, r]) =>
-      h('button', { type: 'button', role: 'tab', class: 'aba' + (ui.filtro === k ? ' ligada' : ''), 'aria-selected': String(ui.filtro === k),
-        onclick: () => { ui.filtro = k; ui.mostrando = PASSO; desenhar(); } }, r, h('small', { class: 'med-contagem' }, String(contagem(k))))));
-    const chips = h('div', { class: 'med-chips' }, [['todos', 'Todos os temas'], ...grupos.map((g) => [g, g])].map(([k, r]) =>
-      h('button', { type: 'button', class: 'med-chip' + (ui.grupo === k ? ' ligado' : ''), onclick: () => { ui.grupo = k; ui.mostrando = PASSO; desenhar(); } }, r)));
+    const contagem = (g) => lista.filter((b) => g === 'todos' || b.grupo === g).length;
+    const filtroAbas = h('div', { class: 'abas abas-linha', role: 'tablist' }, [['todos', 'Todas'], ...grupos.map((g) => [g, g])].map(([k, r]) =>
+      h('button', { type: 'button', role: 'tab', class: 'aba' + (ui.grupo === k ? ' ligada' : ''), 'aria-selected': String(ui.grupo === k),
+        onclick: () => { ui.grupo = k; ui.mostrando = PASSO; desenhar(); } }, r, h('small', { class: 'med-contagem' }, String(contagem(k))))));
     const busca = h('input', { type: 'search', class: 'med-busca', placeholder: 'Buscar conquistas…', value: ui.busca, 'aria-label': 'Buscar conquistas',
       oninput: (e) => { ui.busca = e.target.value; ui.mostrando = PASSO; atualizarGrade(); } });
 
     const filtrar = () => {
       const q = normalizar(ui.busca);
-      return lista.filter((b) => (ui.filtro === 'todas' || situacao(b) === ui.filtro) && (ui.grupo === 'todos' || b.grupo === ui.grupo)
+      return lista.filter((b) => (ui.grupo === 'todos' || b.grupo === ui.grupo)
         && (!q || normalizar(b.nome + ' ' + (b.descricao || '')).includes(q)));
     };
     const grade = h('div', { class: 'med-grade2' });
@@ -147,7 +145,7 @@ export function telaMedalhas({ raiz, ativa }) {
     atualizarGrade();
     return h('section', { class: 'card med-secao-card' },
       h('div', { class: 'titulo-secao med-todas-topo' }, h('h2', null, 'Todas as conquistas'), busca),
-      filtroAbas, chips, grade, rodape);
+      filtroAbas, grade, rodape);
   }
 
   function cartao(b) {
@@ -161,7 +159,7 @@ export function telaMedalhas({ raiz, ativa }) {
         pg ? h('div', { class: 'med-c-prog' }, h('span', { class: 'med-barra' }, h('span', { style: { width: pg.pct + '%' } })),
           h('small', null, h('span', null, pg.texto), h('b', null, pg.pct + '%')))
           : h('small', { class: 'med-c-estado' }, sit === 'concluidas' ? (b.tipo === 'disputada' ? 'Você é o campeão' : 'Conquistada') : (b.tipo === 'disputada' ? 'Em disputa' : 'Bloqueada'))),
-      b.tipo === 'trilha' && b.nivel > 0 ? h('span', { class: 'med-c-nivel' }, `Nível ${b.nivel}`) : sit === 'concluidas' ? h('span', { class: 'med-c-nivel ok' }, icone('check', 14)) : null);
+      b.tipo === 'trilha' ? h('span', { class: 'med-c-nivel' }, `Nível ${b.nivel}/${b.niveis.length}`) : sit === 'concluidas' ? h('span', { class: 'med-c-nivel ok' }, icone('check', 14)) : null);
   }
 
   // ----- detalhe (todos os níveis, quem tem, quem é o dono) -----

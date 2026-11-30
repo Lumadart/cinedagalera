@@ -1841,3 +1841,29 @@ a.nt:hover { border-color: var(--ouro); }
 @media (max-width: 699px) { .med-resumo { flex-direction: column; align-items: stretch; } .med-anel-caixa { flex-direction: row; justify-content: center; } .disp-pista { grid-auto-columns: 88%; } .med-grade2 { grid-template-columns: minmax(0, 1fr); } .med-busca { max-width: none; width: 100%; } }
 .gira-dir { display: grid; transform: rotate(-90deg); }
 .podio { padding-bottom: 0; } .med-podio { padding-bottom: 0; } .podio-voce { padding-bottom: 14px; }
+
+/* ===== conquistas: ajustes (resumo largo, disputadas em destaque, abas por tema, setas alinhadas) ===== */
+.med-resumo { gap: 18px; padding: 18px 22px; }
+.med-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.med-anel-caixa { flex-direction: row; gap: 16px; text-align: left; padding-left: 22px; border-left: 1px solid var(--borda); }
+.med-anel { width: 84px; height: 84px; }
+.med-podio { padding-bottom: 20px; } .podio-voce { padding-bottom: 0; }
+.med-podio .podio { max-width: 520px; width: 100%; margin: 8px auto 0; }
+.med-secao-card > .titulo-secao { align-items: center; }
+.disp-setas { display: flex; align-items: center; gap: 8px; }
+.disp-setas .btn-mini { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50% !important; }
+.disp-setas .gira-dir, .disp-setas .btn-mini svg { display: grid; place-items: center; }
+.disp-pista { grid-auto-columns: calc((100% - 4 * 16px) / 5); }
+.disp-card { flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 22px 14px 18px; }
+.disp-card .med-slot { --tam: 112px; }
+.disp-texto { align-items: center; gap: 6px; }
+.disp-texto strong { font-size: 1.05rem; line-height: 1.2; }
+.disp-texto p { -webkit-line-clamp: 3; }
+.disp-dono { justify-content: center; margin-top: 4px; }
+.med-secao-card .abas-linha .aba { white-space: nowrap; }
+.med-c-nivel { white-space: nowrap; }
+@media (max-width: 1399px) { .disp-pista { grid-auto-columns: calc((100% - 3 * 16px) / 4); } }
+@media (max-width: 1099px) { .med-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } .disp-pista { grid-auto-columns: calc((100% - 2 * 16px) / 3); } }
+@media (max-width: 899px) { .med-anel-caixa { border-left: 0; padding-left: 0; } .disp-pista { grid-auto-columns: calc((100% - 16px) / 2); } }
+@media (max-width: 699px) { .disp-pista { grid-auto-columns: 62%; } }
+.med-c-texto strong { padding-right: 78px; }
