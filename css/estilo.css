@@ -1867,3 +1867,18 @@ a.nt:hover { border-color: var(--ouro); }
 @media (max-width: 899px) { .med-anel-caixa { border-left: 0; padding-left: 0; } .disp-pista { grid-auto-columns: calc((100% - 16px) / 2); } }
 @media (max-width: 699px) { .disp-pista { grid-auto-columns: 62%; } }
 .med-c-texto strong { padding-right: 78px; }
+
+/* disputadas: menos espaço nas laterais + indicador de página */
+.disp-pista { grid-auto-columns: calc((100% - 5 * 14px) / 6); gap: 14px; }
+.disp-card { padding: 18px 10px 16px; gap: 10px; }
+.disp-texto { width: 100%; }
+@media (max-width: 1599px) { .disp-pista { grid-auto-columns: calc((100% - 4 * 14px) / 5); } }
+@media (max-width: 1299px) { .disp-pista { grid-auto-columns: calc((100% - 3 * 14px) / 4); } }
+@media (max-width: 1099px) { .disp-pista { grid-auto-columns: calc((100% - 2 * 14px) / 3); } }
+@media (max-width: 899px) { .disp-pista { grid-auto-columns: calc((100% - 14px) / 2); } }
+@media (max-width: 699px) { .disp-pista { grid-auto-columns: 70%; } }
+.disp-pontos { display: flex; justify-content: center; gap: 8px; }
+.disp-pontos[hidden] { display: none; }
+.ponto { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: #ffffff33; cursor: pointer; transition: width .25s, background .25s; }
+.ponto:hover { background: #ffffff66; }
+.ponto.ligado { width: 22px; background: var(--ouro); }

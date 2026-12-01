@@ -109,6 +109,23 @@ export function telaMedalhas({ raiz, ativa }) {
             valorDisputa(b, dono.valor) ? h('small', null, valorDisputa(b, dono.valor)) : null)
             : h('div', { class: 'disp-dono suave' }, 'Sem dono ainda')));
     }));
+    const pontos = h('div', { class: 'disp-pontos', role: 'tablist', 'aria-label': 'Páginas' });
+    const porPagina = () => Math.max(1, Math.round(pista.clientWidth / (pista.firstElementChild ? pista.firstElementChild.getBoundingClientRect().width + 16 : 1)));
+    const paginas = () => Math.max(1, Math.ceil(lista.length / porPagina()));
+    const paginaAtual = () => {
+      const max = pista.scrollWidth - pista.clientWidth;
+      return max <= 0 ? 0 : Math.round((pista.scrollLeft / max) * (paginas() - 1));
+    };
+    const pintar = () => {
+      const n = paginas(), at = paginaAtual();
+      pontos.hidden = n < 2;
+      pontos.replaceChildren(...Array.from({ length: n }, (_, i) => h('button', { type: 'button', role: 'tab', class: 'ponto' + (i === at ? ' ligado' : ''), 'aria-label': 'Página ' + (i + 1), 'aria-selected': String(i === at),
+        onclick: () => pista.scrollTo({ left: n > 1 ? (pista.scrollWidth - pista.clientWidth) * (i / (n - 1)) : 0, behavior: 'smooth' }) })));
+    };
+    let adiado = 0;
+    pista.addEventListener('scroll', () => { cancelAnimationFrame(adiado); adiado = requestAnimationFrame(pintar); }, { passive: true });
+    window.addEventListener('resize', pintar);
+    setTimeout(pintar, 0);
     const rolar = (d) => pista.scrollBy({ left: d * Math.max(300, pista.clientWidth * .8), behavior: 'smooth' });
     return h('section', { class: 'card med-secao-card' },
       h('div', { class: 'titulo-secao' },
@@ -117,7 +134,7 @@ export function telaMedalhas({ raiz, ativa }) {
         h('div', { class: 'disp-setas' },
           h('button', { type: 'button', class: 'btn-mini', 'aria-label': 'Anterior', onclick: () => rolar(-1) }, icone('voltar', 16)),
           h('button', { type: 'button', class: 'btn-mini', 'aria-label': 'Próximas', onclick: () => rolar(1) }, h('span', { class: 'gira-dir' }, icone('seta', 16))))),
-      pista);
+      pista, pontos);
   }
 
   // ----- todas, com filtros -----
