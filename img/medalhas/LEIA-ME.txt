@@ -1,0 +1,21 @@
+As conquistas são MONTADAS no site: a BASE (moldura hexagonal) é desenhada pelo próprio site, em código (js/medalha-svg.js),
+e você só precisa fazer o ÍCONE do centro.
+
+ÍCONES (um por conquista, nesta pasta: img/medalhas/icones/)
+  - PNG com fundo transparente, 512 x 512 px (desenhe o ícone ocupando quase todo o quadrado; o site reduz
+    para a metade e centraliza sobre a base).
+  - Nome do arquivo = código da conquista + .png   (ex.: titulos_vistos.png, disp_filme.png)
+  - Conquistas de evento: selo_<código do evento>.png  (ex.: selo_ev0001.png)
+  - A lista completa (43 nomes) está em lista-de-icones.txt
+  - O mesmo ícone vale para todos os níveis da conquista.
+  - Sem o arquivo, aparece um troféu no lugar (nada quebra).
+
+CORES DAS BASES (automáticas, escala de 10 qualidades)
+  1 Comum (cinza) · 2 Incomum (verde) · 3 Raro (ciano) · 4 Épico (azul) · 5 Lendário (roxo)
+  6 Mítico (laranja) · 7 Exótico (rosa) · 8 Relíquia (turquesa) · 9 Celestial (iridescente) · 10 Supremo (dourado)
+  Trilhas usam só parte da escala conforme o número de níveis (sempre do Comum ao Supremo):
+    3 níveis: 1,4,10 · 5 níveis: 1,2,3,4,10 · 10 níveis: todas.
+  Disputadas = Supremo · Únicas = Raro · Secretas = Lendário · Conquistas de evento = Exótico.
+  As qualidades 8, 9 e 10 têm brilho (aura e reflexo que passa) quando a pessoa já tem a conquista.
+
+Se enviar uma imagem INTEIRA pelo Admin > Conquistas para um nível, ela vale no lugar da montagem.
