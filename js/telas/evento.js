@@ -142,7 +142,7 @@ export function telaEvento({ raiz, params, ativa }) {
     const chave = 'selo:' + e.id;
     const caixa = h('div', { class: 'evp-conquista' });
     const pintarCaixa = (info, imagens) => montar(caixa,
-      slotMedalha({ chave, nivel: 1, imagens: imagens || {}, tamanho: 64, tem: !!(info && info.nivel > 0) }),
+      slotMedalha({ chave, tipo: 'selo', nivel: 1, imagens: imagens || {}, tamanho: 64, tem: !!(info && info.nivel > 0) }),
       h('div', { class: 'evp-conq-texto' },
         h('span', { class: 'ev-etiqueta' }, estadoEvento(e) === 'agora' ? 'Conquista em jogo' : 'Conquista do evento'),
         h('strong', null, e.selo_nome),

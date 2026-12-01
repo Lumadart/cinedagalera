@@ -1,13 +1,13 @@
 import { h, montar, icone } from '../dom.js';
 import { abrirPainel } from '../painel.js';
 import { estado } from '../estado.js';
-import { chamar } from '../api.js';
+import { carregarMedalhas, medalhasGuardadas } from '../dados-medalhas.js';
 import { casca, esqueleto, avatar, normalizar } from '../ui.js';
 import { slotMedalha, qtd, valorDisputa, fmtNum, ROTULO_TIPO } from '../medalhas.js';
 
 const PASSO = 12;
 
-let dados = null, ranking = null;        // última resposta (a tela abre na hora e atualiza em seguida)
+let dados = null;                        // última resposta (a tela abre na hora e atualiza em seguida)
 const ui = { grupo: 'todos', busca: '', mostrando: PASSO };
 
 /** Situação da conquista para quem está olhando. */
@@ -30,12 +30,12 @@ function progresso(b) {
 
 export function telaMedalhas({ raiz, ativa }) {
   const eu = () => estado.membro && estado.membro.id;
+  dados = medalhasGuardadas() || dados;
   const area = h('div', { class: 'med-pagina' }, dados ? null : esqueleto('lista', 4));
   montar(raiz, casca('medalhas', area));
   if (dados) desenhar();
-  chamar('medalhas_todas').then((r) => { dados = r; if (ativa()) desenhar(); })
+  carregarMedalhas().then((r) => { dados = r; if (ativa()) desenhar(); })
     .catch((e) => { if (ativa() && !dados) montar(area, h('p', { class: 'erro' }, e.message)); });
-  chamar('medalhas', { resumo: true }).then((r) => { ranking = r; if (ativa() && dados) desenhar(); }).catch(() => {});
 
   function desenhar() {
     const lista = dados.medalhas;
@@ -72,9 +72,8 @@ export function telaMedalhas({ raiz, ativa }) {
   function podio() {
     const cartao = h('section', { class: 'card med-podio', 'aria-label': 'Ranking de conquistas' },
       h('div', { class: 'titulo-secao' }, h('h2', null, h('span', { class: 'ico-ouro' }, icone('trofeu', 20)), 'Ranking do grupo')));
-    if (!ranking) { cartao.append(h('p', { class: 'suave' }, 'Carregando…')); return cartao; }
     const membros = estado.catalogo ? estado.catalogo.membros : [];
-    const linhas = membros.map((m) => ({ m, n: (ranking.resumo[m.id] || {}).conquistadas || 0 }))
+    const linhas = membros.map((m) => ({ m, n: (dados.resumo[m.id] || {}).conquistadas || 0 }))
       .sort((a, b) => b.n - a.n || a.m.nome.localeCompare(b.m.nome, 'pt-BR'));
     if (!linhas.length) { cartao.append(h('p', { class: 'suave' }, 'Ainda sem dados.')); return cartao; }
     const top = linhas.slice(0, 3);
@@ -100,7 +99,7 @@ export function telaMedalhas({ raiz, ativa }) {
       const membro = dono && estado.catalogo ? estado.catalogo.membros.find((x) => x.id === dono.id) : null;
       const minha = dono && dono.id === eu();
       return h('article', { class: 'disp-card' + (minha ? ' minha' : ''), tabindex: '0', onclick: () => detalhe(b), onkeydown: (e) => { if (e.key === 'Enter') detalhe(b); } },
-        slotMedalha({ chave: b.chave, nivel: 1, imagens: dados.imagens, tem: !!minha, tamanho: 112 }),
+        slotMedalha({ chave: b.chave, tipo: 'disputada', nivel: 1, imagens: dados.imagens, tem: !!minha, tamanho: 112 }),
         h('div', { class: 'disp-texto' },
           h('strong', null, b.nome),
           h('p', null, (b.descricao || '').replace(/\s*A disputa só começa com \d+ títulos de vantagem\.?/i, '')),
@@ -169,7 +168,7 @@ export function telaMedalhas({ raiz, ativa }) {
     const sit = situacao(b), pg = progresso(b);
     const nivelAtual = b.tipo === 'trilha' ? Math.max(1, b.nivel) : 1;
     return h('article', { class: 'med-c ' + sit, tabindex: '0', onclick: () => detalhe(b), onkeydown: (e) => { if (e.key === 'Enter') detalhe(b); } },
-      slotMedalha({ chave: b.chave, nivel: nivelAtual, imagens: dados.imagens, tem: sit !== 'bloqueadas', tamanho: 76 }),
+      slotMedalha({ chave: b.chave, tipo: b.tipo, nivel: nivelAtual, total: b.niveis ? b.niveis.length : 1, imagens: dados.imagens, tem: sit !== 'bloqueadas', tamanho: 76 }),
       h('div', { class: 'med-c-texto' },
         h('strong', null, b.nome),
         h('p', null, b.descricao),
@@ -186,14 +185,14 @@ export function telaMedalhas({ raiz, ativa }) {
     if (b.tipo === 'trilha') {
       corpo = h('div', { class: 'med-niveis' }, b.niveis.map((n, i) =>
         h('div', { class: 'med-nivel' + (i < b.nivel ? ' tem' : '') },
-          slotMedalha({ chave: b.chave, nivel: i + 1, imagens: dados.imagens, tem: i < b.nivel }),
+          slotMedalha({ chave: b.chave, tipo: 'trilha', nivel: i + 1, total: b.niveis.length, imagens: dados.imagens, tem: i < b.nivel }),
           h('strong', { class: 'med-nivel-num' }, `Nível ${i + 1}`),
           h('strong', null, n.nome),
           h('small', null, qtd(n.meta, b.unidade)),
           h('small', null, n.quantos ? `${n.quantos} ${n.quantos === 1 ? 'pessoa' : 'pessoas'}` : 'Ninguém ainda'))));
     } else {
       const dono = b.dono;
-      corpo = h('div', { class: 'med-det-unica' }, slotMedalha({ chave: b.chave, nivel: 1, imagens: dados.imagens, tem: sit === 'concluidas', tamanho: 120 }),
+      corpo = h('div', { class: 'med-det-unica' }, slotMedalha({ chave: b.chave, tipo: b.tipo, nivel: 1, imagens: dados.imagens, tem: sit === 'concluidas', tamanho: 120 }),
         h('div', null,
           b.tipo === 'disputada'
             ? (dono ? h('p', null, 'Campeão: ', h('a', { href: '#/perfil/' + dono.id }, dono.nome), valorDisputa(b, dono.valor) ? ' · ' + valorDisputa(b, dono.valor) : '') : h('p', { class: 'suave' }, 'Sem dono ainda.'))

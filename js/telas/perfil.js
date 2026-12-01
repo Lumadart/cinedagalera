@@ -131,7 +131,7 @@ export function telaPerfil({ raiz, ativa, params }) {
         ? h('div', { class: 'perfil-med-grade' }, tem.map((b) => {
           const nome = b.tipo === 'trilha' ? b.niveis[b.nivel - 1].nome : b.nome;
           return h('a', { class: 'perfil-med', href: '#/medalhas', title: b.tipo === 'trilha' ? `${b.nome} · nível ${b.nivel} de ${b.niveis.length}` : b.nome },
-            slotMedalha({ chave: b.chave, nivel: b.tipo === 'trilha' ? b.nivel : 1, imagens: r.imagens || {}, tem: true }),
+            slotMedalha({ chave: b.chave, tipo: b.tipo, nivel: b.tipo === 'trilha' ? b.nivel : 1, total: b.niveis ? b.niveis.length : 1, imagens: r.imagens || {}, tem: true }),
             h('strong', null, nome),
             b.tipo === 'trilha' ? h('small', null, `${b.nome} · ${b.nivel}/${b.niveis.length}`) : b.tipo === 'disputada' ? h('small', null, 'disputada') : null);
         }))

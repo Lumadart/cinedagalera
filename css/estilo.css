@@ -2182,22 +2182,33 @@ button.resp.salvando::after { margin-left: 6px; }
 .exibido-adm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 .exibido-adm input[type=date] { width: auto; padding: 5px 10px; font-size: .85rem; }
 .exibido-adm .btn-sec { padding: 5px 12px; font-size: .85rem; }
-/* Espaço da imagem da medalha: só a moldura; a arte (img/medalhas/<chave>-<nível>.png ou enviada pelo Admin) aparece dentro dela. */
-.med-slot {
-  position: relative;
-  flex: none;
-  width: var(--tam, 88px);
-  height: var(--tam, 88px);
-  border-radius: 14px;
-  background: var(--card);
-  border: 1px solid var(--borda2);
-  overflow: hidden;
-}
-.med-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .3s; }
-.med-slot.com-arte { border-color: transparent; background: none; overflow: visible; }
-.med-slot.com-arte img { opacity: 1; }
-.med-slot.bloqueada.com-arte img { filter: grayscale(1) brightness(.5); opacity: .55; }
-.med-slot.tem.com-arte img { filter: drop-shadow(0 4px 10px #0008); }
+/* Imagem da conquista: base (moldura hexagonal) + ícone, montados na hora. Sem arquivos ainda, aparece um hexágono colorido. */
+.med-slot { position: relative; flex: none; width: var(--tam, 88px); height: var(--tam, 88px); display: grid; place-items: center; --c1: #c9ced3; --c2: #6f777f; --c3: #3a4046; transition: transform .25s cubic-bezier(.2, .8, .2, 1), filter .25s; }
+.med-slot[data-base='1'] { --c1: #d5dade; --c2: #8b939b; --c3: #4a5158; }
+.med-slot[data-base='2'] { --c1: #b6e56a; --c2: #5fae2b; --c3: #2f6a14; }
+.med-slot[data-base='3'] { --c1: #a9e6f2; --c2: #4fb2cf; --c3: #1f6b86; }
+.med-slot[data-base='4'] { --c1: #7fa6ff; --c2: #3768e0; --c3: #1a3a96; }
+.med-slot[data-base='5'] { --c1: #b69cff; --c2: #7a4fe0; --c3: #432596; }
+.med-slot[data-base='6'] { --c1: #ff9fd0; --c2: #dc4a9a; --c3: #8c1f5e; }
+.med-slot[data-base='7'] { --c1: #ff8a7a; --c2: #d6342a; --c3: #85150f; }
+.med-slot[data-base='8'] { --c1: #ffc27a; --c2: #e8832a; --c3: #8f4310; }
+.med-slot[data-base='9'], .med-slot[data-base='disputada'] { --c1: #ffe38a; --c2: #f5b942; --c3: #9a6a10; }
+.med-slot[data-base='unica'] { --c1: #a9e6f2; --c2: #4fb2cf; --c3: #1f6b86; }
+.med-slot[data-base='secreta'] { --c1: #8b8f9a; --c2: #3a3d46; --c3: #16171b; }
+.med-slot[data-base='selo'] { --c1: #ff9fd0; --c2: #dc4a9a; --c3: #8c1f5e; }
+.med-hex, .med-hex::after { position: absolute; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+.med-hex { inset: 3%; background: linear-gradient(160deg, var(--c1), var(--c3)); filter: drop-shadow(0 4px 6px #0008); }
+.med-hex::after { content: ''; inset: 8%; background: linear-gradient(155deg, var(--c1), var(--c2) 55%, var(--c3)); }
+.med-slot[data-base='10'] .med-hex, .med-slot[data-base='10'] .med-hex::after { background: conic-gradient(from 210deg, #ffd6f2, #bde9ff, #d9ffe0, #fff4b8, #ffc9e6, #d2c8ff, #ffd6f2); }
+.med-slot img { position: absolute; z-index: 1; object-fit: contain; }
+.med-base { inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 8px #0009); }
+.med-icone { width: 54%; height: 54%; filter: drop-shadow(0 2px 3px #000a); }
+.med-inteira { inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 10px #0008); }
+.med-glifo { position: relative; z-index: 2; display: grid; place-items: center; color: #ffffffcc; filter: drop-shadow(0 1px 2px #0008); }
+.med-slot.com-base .med-hex { display: none; }
+.med-slot.bloqueada { filter: grayscale(1) brightness(.5); opacity: .6; }
+.med-slot.bloqueada.com-arte { opacity: .55; }
+a:hover > .med-slot.tem, .med-c:hover .med-slot.tem, .disp-card:hover .med-slot.tem { transform: translateY(-3px) scale(1.05); }
 .med-pagina { display: flex; flex-direction: column; }
 .med-contagem { margin-left: 8px; font-size: .72rem; color: var(--suave); font-weight: 500; }
 .aba.ligada .med-contagem { color: var(--ouro); }

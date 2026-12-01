@@ -115,6 +115,7 @@ function preCarregar(e) {
   const a = e.target.closest && e.target.closest('a[href^="#/"]');
   if (!a) return;
   const nome = rotaDe(a.getAttribute('href').replace(/^#/, '#')).nome;
+  if (nome === 'medalhas') import('./dados-medalhas.js').then((m) => m.aquecer());
   if (!TELAS[nome] && SOB_DEMANDA[nome]) SOB_DEMANDA[nome]().then((t) => { TELAS[nome] = t; }).catch(() => {});
 }
 document.addEventListener('pointerover', preCarregar, { passive: true });
