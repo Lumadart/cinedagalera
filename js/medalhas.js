@@ -1,5 +1,5 @@
 import { h, icone } from './dom.js';
-import { garantirBases, svgBase, qualidadeDoNivel } from './medalha-svg.js';
+import { montarBase, qualidadeDoNivel } from './medalha-svg.js';
 
 /**
  * Imagem de uma conquista, "montada" na hora: BASE (a moldura hexagonal, por nível) + ÍCONE (um por conquista).
@@ -8,7 +8,7 @@ import { garantirBases, svgBase, qualidadeDoNivel } from './medalha-svg.js';
  *    dela, sempre do Comum ao Supremo. Disputadas, únicas, secretas e de evento têm qualidade própria.
  *  - Ícone: img/medalhas/icones/<código da conquista>.png (um por conquista, vale para todos os níveis)
  *  - Se o Admin enviou uma imagem inteira para o nível (mapa `imagens`), ela vale no lugar da montagem.
- * Sem o ícone, aparece um troféu no lugar.
+ * O ícone é só a SILHUETA (uma cor, PNG transparente): o site a pinta com a cor da peça, em tom gravado. Sem o ícone, aparece um troféu.
  */
 export const chaveImagem = (chave, nivel = 1) => String(chave).replace(/[^a-zA-Z0-9_]/g, '_') + '_' + nivel;
 // 'per:<disputada>:m:2026-11' (conquista permanente do mês/semana) usa o ícone da disputada de origem
@@ -20,15 +20,16 @@ export const baseDoNivel = qualidadeDoNivel;
 
 const ausentes = new Set();   // endereços que já deram 404 nesta visita: não pergunta de novo
 
-function imagem(url, classe, aoCarregar) {
-  if (ausentes.has(url)) return null;
-  const img = h('img', { class: classe, src: url, alt: '', loading: 'lazy', decoding: 'async' });
-  img.addEventListener('load', () => { if (aoCarregar) aoCarregar(img); }, { once: true });
-  img.addEventListener('error', () => { ausentes.add(url); img.remove(); }, { once: true });
-  return img;
+/** Confere se o ícone existe (a imagem é só a silhueta: o site a pinta com a cor da peça). */
+function existe(url, aoExistir) {
+  if (ausentes.has(url)) return;
+  const sonda = new Image();
+  sonda.onload = () => aoExistir();
+  sonda.onerror = () => ausentes.add(url);
+  sonda.src = url;
 }
 
-export function slotMedalha({ chave, tipo = 'trilha', nivel = 1, total = NUM_BASES, imagens = {}, tamanho = 88, tem = false }) {
+export function slotMedalha({ chave, tipo = 'trilha', nivel = 1, total = NUM_BASES, imagens = {}, tamanho = 88, tem = false, cor = '' }) {
   const base = tipo === 'trilha' ? String(baseDoNivel(nivel, total)) : tipo === 'periodo' ? 'disputada' : tipo;
   const caixa = h('div', { class: 'med-slot' + (tem ? ' tem' : ' bloqueada'), 'data-base': base, style: { '--tam': tamanho + 'px' }, 'aria-hidden': 'true' });
   const inteira = imagens[chaveImagem(chave, nivel)];
@@ -37,12 +38,18 @@ export function slotMedalha({ chave, tipo = 'trilha', nivel = 1, total = NUM_BAS
     caixa.append(h('img', { class: 'med-inteira', src: inteira, alt: '', loading: 'lazy', decoding: 'async' }));
     return caixa;
   }
-  garantirBases();
-  caixa.insertAdjacentHTML('afterbegin', svgBase(base));
-  const glifo = h('span', { class: 'med-glifo' }, icone('trofeu', Math.round(tamanho * .38)));
+  const peca = montarBase(base, cor);
+  caixa.style.cssText += peca.estilo;
+  if (peca.tom) caixa.dataset.tom = peca.tom;
+  caixa.insertAdjacentHTML('afterbegin', peca.html);
+  if (tipo === 'secreta' && !tem) {            // secreta ainda não conquistada: só o "?"
+    caixa.append(h('span', { class: 'med-glifo med-interroga' }, '?'));
+    return caixa;
+  }
+  const glifo = h('span', { class: 'med-glifo' }, icone('trofeu', Math.round(tamanho * .3)));
   caixa.append(glifo);
-  const imgIcone = imagem(`img/medalhas/icones/${chaveArquivo(chave)}.png`, 'med-icone', () => glifo.remove());
-  if (imgIcone) caixa.append(imgIcone);
+  const url = `img/medalhas/icones/${chaveArquivo(chave)}.png`;
+  existe(url, () => { glifo.remove(); caixa.append(h('span', { class: 'med-ic', style: { '--img': `url("${new URL(url, document.baseURI).href}")` } }, h('i'))); });
   return caixa;
 }
 

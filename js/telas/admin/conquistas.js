@@ -2,6 +2,7 @@ import { h, montar } from '../../dom.js';
 import { chamar } from '../../api.js';
 import { esqueleto, avisar } from '../../ui.js';
 import { slotMedalha } from '../../medalhas.js';
+import { EVENTO_CORES, EVENTO_COR_NOMES, EVENTO_COR_PADRAO } from '../../medalha-svg.js';
 import { esquecerMedalhas } from '../../dados-medalhas.js';
 import { dropdown } from '../../dropdown.js';
 
@@ -34,7 +35,7 @@ export async function abaConquistas({ painel, ativa }) {
   /** Um espaço de imagem clicável: escolhe o arquivo, envia e atualiza. */
   function espacoImagem(b, nivel, rotulo) {
     const entrada = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', class: 'sr-only', tabindex: '-1' });
-    const slot = slotMedalha({ chave: b.chave, tipo: b.tipo, nivel, total: b.niveis ? b.niveis.length : 1, imagens: d.imagens, tamanho: 52, tem: true });
+    const slot = slotMedalha({ chave: b.chave, tipo: b.tipo, nivel, total: b.niveis ? b.niveis.length : 1, imagens: d.imagens, tamanho: 52, tem: true, cor: b.cor });
     const url = d.imagens[b.chave.replace(/[^a-zA-Z0-9_]/g, '_') + '_' + nivel];
     const nomeImg = rotulo ? `${b.nome}, nível ${rotulo}` : b.nome;
     entrada.addEventListener('change', async () => {
@@ -62,17 +63,31 @@ export async function abaConquistas({ painel, ativa }) {
     const conquista = d.medalhas.find((m) => m.chave === 'selo:' + e.id);
     const nome = h('input', { type: 'text', maxlength: 60, value: e.selo_nome, placeholder: 'Nome da conquista. Ex.: Sobrevivente da Noite do Terror', 'aria-label': 'Nome da conquista de ' + e.nome });
     const desc = h('input', { type: 'text', maxlength: 200, value: e.selo_descricao, placeholder: 'Descrição (opcional)', 'aria-label': 'Descrição da conquista de ' + e.nome });
+    let cor = e.selo_cor || EVENTO_COR_PADRAO;
+    const previa = slotMedalha({ chave: 'selo:' + e.id, tipo: 'selo', nivel: 1, imagens: {}, tamanho: 52, tem: true, cor });
+    const bolinhas = h('div', { class: 'cor-base', role: 'radiogroup', 'aria-label': 'Cor da base da conquista' },
+      Object.keys(EVENTO_CORES).map((k) => h('button', {
+        type: 'button', class: 'cor-bola' + (k === cor ? ' ligada' : ''), role: 'radio', 'aria-checked': k === cor ? 'true' : 'false', title: EVENTO_COR_NOMES[k], 'aria-label': EVENTO_COR_NOMES[k],
+        style: { '--c1': EVENTO_CORES[k][0], '--c2': EVENTO_CORES[k][1] },
+        onclick: () => {
+          cor = k;
+          bolinhas.querySelectorAll('.cor-bola').forEach((x) => { const on = x.title === EVENTO_COR_NOMES[k]; x.classList.toggle('ligada', on); x.setAttribute('aria-checked', on ? 'true' : 'false'); });
+          const atual = bolinhas.closest('article').querySelector('.med-slot');       // mostra já a cor nova (a imagem inteira enviada, se houver, não muda)
+          if (atual && !atual.classList.contains('inteira')) atual.replaceWith(slotMedalha({ chave: 'selo:' + e.id, tipo: 'selo', nivel: 1, imagens: {}, tamanho: 52, tem: true, cor }));
+        }
+      })));
     const salvar = async (remover) => {
       try {
-        await chamar('admin_evento_selo', { evento_id: e.id, selo_nome: remover ? '' : nome.value, selo_descricao: remover ? '' : desc.value });
+        await chamar('admin_evento_selo', { evento_id: e.id, selo_nome: remover ? '' : nome.value, selo_descricao: remover ? '' : desc.value, selo_cor: cor });
         avisar(remover ? 'Conquista do evento removida.' : 'Conquista do evento salva.'); recarregar();
       } catch (er) { avisar(er.message, 'erro'); }
     };
     return h('article', { class: 'adm-evento-med' },
-      conquista ? espacoImagem(conquista, 1, '') : slotMedalha({ chave: 'selo:' + e.id, tipo: 'selo', nivel: 1, imagens: d.imagens, tamanho: 52 }),
+      conquista ? espacoImagem(conquista, 1, '') : previa,
       h('form', { onsubmit: (ev) => { ev.preventDefault(); salvar(false); } },
         h('strong', null, e.nome), h('small', { class: 'suave' }, new Date(e.inicio).toLocaleDateString('pt-BR') + (conquista ? ` · ${conquista.tem} ${conquista.tem === 1 ? 'pessoa ganhou' : 'pessoas ganharam'}` : '')),
         nome, desc,
+        h('div', { class: 'cor-linha' }, h('small', { class: 'suave' }, 'Cor da base'), bolinhas),
         h('div', { class: 'acoes' },
           h('button', { type: 'submit', class: 'btn-sec' }, e.selo_nome ? 'Salvar' : 'Criar conquista'),
           e.selo_nome ? h('button', { type: 'button', class: 'btn-sec perigo', onclick: () => { if (confirm(`Remover a conquista “${e.selo_nome}”? Quem já a ganhou deixa de vê-la.`)) salvar(true); } }, 'Remover') : null)));

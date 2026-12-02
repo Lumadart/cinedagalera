@@ -2182,28 +2182,41 @@ button.resp.salvando::after { margin-left: 6px; }
 .exibido-adm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 .exibido-adm input[type=date] { width: auto; padding: 5px 10px; font-size: .85rem; }
 .exibido-adm .btn-sec { padding: 5px 12px; font-size: .85rem; }
-/* Imagem da conquista: base (moldura hexagonal) + ícone, montados na hora. Sem arquivos ainda, aparece um hexágono colorido. */
-.med-slot { position: relative; flex: none; width: var(--tam, 88px); height: var(--tam, 88px); display: grid; place-items: center transition: transform .25s cubic-bezier(.2, .8, .2, 1), filter .25s; }
-.med-svg, .med-fx { position: absolute; inset: 0; margin: auto; width: 93%; height: 100%; pointer-events: none; }
-.med-svg { filter: drop-shadow(0 3px 4px #0009); }
-/* brilho nas qualidades mais altas (só nas que a pessoa já tem) */
-.med-slot.tem[data-base='7'] .med-svg, .med-slot.tem[data-base='selo'] .med-svg { filter: drop-shadow(0 0 5px #e8365d77) drop-shadow(0 3px 4px #0009); }
-.med-slot.tem[data-base='8'] .med-svg { filter: drop-shadow(0 0 6px #1fb6a98c) drop-shadow(0 3px 4px #0009); }
-.med-slot.tem[data-base='9'] .med-svg { filter: drop-shadow(0 0 7px #b9a8ff99) drop-shadow(0 3px 4px #0009); }
-.med-slot.tem[data-base='10'] .med-svg, .med-slot.tem[data-base='disputada'] .med-svg { filter: drop-shadow(0 0 7px #f1b72bb3) drop-shadow(0 3px 4px #0009); animation: aura-ouro 3.2s ease-in-out infinite; }
-@keyframes aura-ouro { 50% { filter: drop-shadow(0 0 11px #ffd24ccc) drop-shadow(0 3px 4px #0009); } }
+/* Imagem da conquista: base desenhada em SVG (js/medalha-svg.js) + ícone em silhueta pintado com a cor da peça. */
+.med-slot { position: relative; flex: none; width: var(--tam, 88px); height: var(--tam, 88px); display: grid; place-items: center; transition: transform .25s cubic-bezier(.2, .8, .2, 1), filter .25s; }
+.med-svg, .med-fx { position: absolute; inset: 0; margin: auto; width: 93%; height: 100%; pointer-events: none; overflow: visible; }
+/* sombra externa na cor da própria peça (nada de preto puro); halo curto, no máximo 2px */
+.med-svg { filter: drop-shadow(0 3px 2.5px color-mix(in srgb, var(--sombra, #333) 80%, transparent)); }
+.med-slot.tem .med-svg { filter: drop-shadow(0 0 var(--halo, 0px) var(--halo-cor, transparent)) drop-shadow(0 3px 2.5px color-mix(in srgb, var(--sombra, #333) 80%, transparent)); }
 .med-fx { display: none; }
 .med-slot.tem .med-fx { display: block; }
-.med-varre { transform: translateX(0) skewX(-20deg); animation: varre 5.5s ease-in-out infinite; }
-@keyframes varre { 0%, 58% { transform: translateX(0) skewX(-20deg); } 88%, 100% { transform: translateX(150px) skewX(-20deg); } }
-.med-faisca { transform-box: fill-box; transform-origin: center; opacity: 0; animation: faisca 3.6s ease-in-out infinite; }
+/* efeitos progressivos: o reflexo que passa tem a mesma inclinação das listras pintadas (para a direita) */
+.med-varre { opacity: var(--sw-op, 0); transform: translateX(0) skewX(-20deg); animation: varre var(--sw-t, 6s) ease-in-out infinite; }
+@keyframes varre { 0%, 55% { transform: translateX(0) skewX(-20deg); } 88%, 100% { transform: translateX(150px) skewX(-20deg); } }
+.med-anel { opacity: 0; animation: anel 3.4s ease-in-out infinite; }
+@keyframes anel { 50% { opacity: var(--ring-op, .2); } }
+.med-aura { animation: aura 3.6s ease-in-out infinite; }
+@keyframes aura { 0%, 100% { opacity: .2; } 50% { opacity: .6; } }
+.med-iris { animation: iris 7s linear infinite; }
+@keyframes iris { from { transform: translateX(-100px); } to { transform: translateX(0); } }
+.med-faisca { transform-box: fill-box; transform-origin: center; opacity: 0; animation: faisca 3.6s ease-in-out infinite; filter: drop-shadow(0 0 .8px var(--halo-cor, #fff)); }
 .med-faisca.f1 { animation-delay: 1.2s; } .med-faisca.f2 { animation-delay: 2.3s; }
-@keyframes faisca { 0%, 70%, 100% { opacity: 0; transform: scale(.2) rotate(0); } 82% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes faisca { 0%, 66%, 100% { opacity: 0; transform: scale(.15) rotate(0); } 80% { opacity: 1; transform: scale(1) rotate(45deg); } 90% { opacity: .8; transform: scale(.7) rotate(70deg); } }
 .med-slot img { position: absolute; z-index: 1; object-fit: contain; }
-.med-icone { width: 50%; height: 50%; filter: drop-shadow(0 2px 2px #0008); }
+/* ícone: silhueta de uma cor, "gravada" na placa (tom da própria peça, sem preto) */
+.med-ic { position: absolute; z-index: 2; left: 50%; top: calc(50% + var(--dy, 0%)); width: var(--ic, 34%); height: var(--ic, 34%); transform: translate(-50%, -50%); pointer-events: none;
+  filter: drop-shadow(0 1px 0 #ffffffa0) drop-shadow(0 -.6px 0 color-mix(in srgb, var(--sombra, #333) 70%, transparent)); }
+.med-ic i { display: block; width: 100%; height: 100%; -webkit-mask: var(--img) center / contain no-repeat; mask: var(--img) center / contain no-repeat;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c-meio, #888) 12%, var(--sombra, #333)), color-mix(in srgb, var(--c-meio, #888) 32%, var(--sombra, #333))); }
+/* placa escura (secreta): ícone claro com contorno */
+.med-slot[data-tom='claro'] .med-ic { --o: calc(var(--tam) * .016); filter: drop-shadow(var(--o) 0 0 var(--sombra)) drop-shadow(calc(var(--o) * -1) 0 0 var(--sombra)) drop-shadow(0 var(--o) 0 var(--sombra)) drop-shadow(0 calc(var(--o) * -1) 0 var(--sombra)) drop-shadow(0 calc(var(--o) * 1.6) 0 var(--sombra)); }
+.med-slot[data-tom='claro'] .med-ic i { background: linear-gradient(170deg, #fff 30%, color-mix(in srgb, #fff 65%, var(--c-luz))); }
 .med-inteira { inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 4px 10px #0008); }
-.med-glifo { position: relative; z-index: 2; display: grid; place-items: center; color: #ffffffcc; filter: drop-shadow(0 1px 2px #0008); }
-.med-slot.bloqueada { filter: grayscale(1) brightness(.5); opacity: .6; }
+.med-glifo { position: relative; z-index: 2; display: grid; place-items: center; margin-top: var(--dy, 0%); color: color-mix(in srgb, var(--c-meio, #888) 25%, var(--sombra, #333)); filter: drop-shadow(0 1px 0 #ffffffa0); }
+.med-slot[data-tom='claro'] .med-glifo { color: #e4dcff; filter: drop-shadow(0 1px 0 var(--sombra)); }
+.med-interroga { font-weight: 700; font-size: calc(var(--tam) * .42); line-height: 1; }
+.med-coroa { position: absolute; z-index: 3; left: 50%; top: 2%; width: 30%; transform: translateX(-50%); filter: drop-shadow(0 1px 0 #7a4e06); pointer-events: none; }
+.med-slot.bloqueada { filter: grayscale(1) brightness(.55); opacity: .7; }
 .med-slot.bloqueada.com-arte { opacity: .55; }
 a:hover > .med-slot.tem, .med-c:hover .med-slot.tem, .disp-card:hover .med-slot.tem { transform: translateY(-3px) scale(1.05); }
 .med-pagina { display: flex; flex-direction: column; }
@@ -3238,3 +3251,10 @@ a.nt:hover { border-color: var(--ouro); }
 @keyframes pula { 0% { transform: scale(.3) rotate(-25deg); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: none; } }
 .aviso { animation: aviso-entra .35s cubic-bezier(.2, 1.1, .3, 1) backwards; }
 @keyframes aviso-entra { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+
+/* escolha da cor da base da conquista de evento (Admin) */
+.cor-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.cor-base { display: flex; flex-wrap: wrap; gap: 6px; }
+.cor-bola { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: linear-gradient(145deg, var(--c1), var(--c2)); cursor: pointer; transition: transform .15s, border-color .15s; }
+.cor-bola:hover { transform: scale(1.12); }
+.cor-bola.ligada { border-color: #fff; box-shadow: 0 0 0 2px var(--c2); }
