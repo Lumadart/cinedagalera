@@ -9,7 +9,7 @@ import { ajustarImagem } from '../../imagem.js';
 import { dropdown } from '../../dropdown.js';
 import { editorProgramacao } from './programacao.js';
 
-// Qual formulário está aberto na aba: 'evento' | 'votacao' | 'discord'
+// Qual formulário está aberto na aba: 'evento' | 'discord'
 let gaveta = null;
 let editando = null;
 
@@ -176,48 +176,6 @@ async function desenharEventos({ painel, ativa }) {
     return form;
   }
 
-  // --- votação ---
-  function formVotacao() {
-    const sel = seletorTitulos([], 20);
-    const pergunta = h('input', { type: 'text', maxlength: 120, placeholder: 'Ex.: Quais filmes vão para a maratona?', required: true });
-    const evento = dropdown({ rotulo: 'Evento', opcoes: [['', '(sem evento)'], ...d.eventos.filter((x) => !x.cancelado).map((x) => [x.id, x.nome])] });
-    const prazo = h('input', { type: 'datetime-local' });
-    const maxVotos = h('input', { type: 'number', min: 1, max: 20, value: 1 });
-    const vagas = h('input', { type: 'number', min: 1, max: 20, value: 1 });
-    const av = h('input', { type: 'checkbox', checked: true });
-    const usar = h('input', { type: 'checkbox' });
-    const infoSug = h('span', { class: 'suave pequeno' });
-    const caixaUsar = h('label', { class: 'check', hidden: true }, usar, infoSug);
-    const caixaOpcoes = h('div', null, h('span', { class: 'rotulo' }, 'Opções (de 2 a 20 títulos)'), sel.el);
-    const atualizar = () => {
-      const ev = d.eventos.find((x) => x.id === evento.value);
-      const n = ev ? new Set(ev.sugestoes.map((x) => x.titulo_id)).size : 0;
-      caixaUsar.hidden = !n;
-      infoSug.textContent = ` Votar nos ${n} filmes sugeridos pela comunidade para este evento (fecha as sugestões)`;
-      if (!n) usar.checked = false;
-      caixaOpcoes.hidden = usar.checked;
-    };
-    evento.addEventListener('change', atualizar); usar.addEventListener('change', atualizar);
-    const msg = h('p', { class: 'erro', role: 'alert' });
-    const form = h('form', { class: 'painel-discreto form-evento', onsubmit: async (ev) => {
-      ev.preventDefault(); msg.textContent = '';
-      const botao = form.querySelector('button[type=submit]'); botao.disabled = true;
-      try {
-        await chamar('admin_votacao_criar', { pergunta: pergunta.value, opcoes: usar.checked ? undefined : sel.valor(), das_sugestoes: usar.checked, evento_id: evento.value,
-          encerra_em: paraIso(prazo.value), max_votos: Number(maxVotos.value) || 1, vagas: Number(vagas.value) || 1, avisar: av.checked });
-        avisar('Votação aberta.'); refazer();
-      } catch (err) { msg.textContent = err.message; botao.disabled = false; }
-    } },
-      h('h2', null, 'Nova votação'),
-      h('label', null, 'Pergunta', pergunta),
-      h('div', { class: 'duas-colunas' }, h('label', null, 'Evento ligado (opcional)', evento), h('label', null, 'Prazo (opcional)', prazo)),
-      caixaUsar, caixaOpcoes,
-      h('div', { class: 'duas-colunas' }, h('label', null, 'Votos por pessoa', maxVotos), h('label', null, 'Quantos filmes entram (mais votados)', vagas)),
-      h('label', { class: 'check' }, av, ' Avisar no Discord'),
-      msg, h('div', { class: 'acoes' }, h('button', { type: 'submit', class: 'btn-primario' }, 'Abrir votação'), h('button', { type: 'button', class: 'btn-sec', onclick: () => refazer() }, 'Cancelar')));
-    return form;
-  }
-
   // --- Discord + link do site ---
   function formDiscord() {
     const url = h('input', { type: 'url', placeholder: 'https://discord.com/api/webhooks/…', autocomplete: 'off', 'aria-label': 'Link do webhook do Discord' });
@@ -261,6 +219,7 @@ async function desenharEventos({ painel, ativa }) {
     lista.push(b('encerrar_evento', 'Encerrar evento', 'Encerrar este evento agora, antes do prazo? A comunidade será avisada no Discord e os títulos já exibidos passam a constar como vistos em grupo.'));
     return lista;
   };
+  const votosDoEvento = (e) => d.votacoes.filter((v) => v.evento_id === e.id).slice().reverse();
   const cartaoEvento = (e) => h('li', { class: 'adm-evento' + (e.cancelado ? ' cancelado' : '') },
     h('div', { class: 'adm-ev-capa' }, colagem(e)),
     h('div', { class: 'adm-ev-info' },
@@ -276,7 +235,9 @@ async function desenharEventos({ painel, ativa }) {
         catch (err) { avisar(err.message, 'erro'); } } }, e.cancelado ? 'Reativar' : 'Cancelar'),
       h('button', { type: 'button', class: 'btn-sec perigo', onclick: async () => {
         if (!confirm(`Apagar “${e.nome}”? As confirmações de presença também serão apagadas.`)) return;
-        try { await chamar('admin_evento_apagar', { id: e.id }); avisar('Evento apagado.'); refazer(false); } catch (err) { avisar(err.message, 'erro'); } } }, 'Apagar')));
+        try { await chamar('admin_evento_apagar', { id: e.id }); avisar('Evento apagado.'); refazer(false); } catch (err) { avisar(err.message, 'erro'); } } }, 'Apagar')),
+    // a votação faz parte do evento: aparece aqui dentro
+    votosDoEvento(e).length ? h('ul', { class: 'adm-lista adm-votos-evento' }, votosDoEvento(e).map(cartaoVotacao)) : null);
 
   const cartaoVotacao = (v) => {
     const painelDesempate = h('div', { class: 'desempate', hidden: true });
@@ -311,15 +272,16 @@ async function desenharEventos({ painel, ativa }) {
       painelDesempate);
   };
 
+  const soltas = d.votacoes.filter((v) => !v.evento_id || !d.eventos.some((e) => e.id === v.evento_id));
   const botaoGaveta = (g, rotulo, ico) => h('button', { type: 'button', class: (gaveta === g ? 'btn-primario' : 'btn-sec'), onclick: () => (gaveta === g ? refazer() : abrir(g)) }, icone(ico, 16), rotulo);
   montar(painel,
     h('div', { class: 'barra-adm' },
-      botaoGaveta('evento', 'Novo evento', 'mais'), botaoGaveta('votacao', 'Nova votação', 'check'), botaoGaveta('discord', 'Discord e link do site', 'raio')),
+      botaoGaveta('evento', 'Novo evento', 'mais'), botaoGaveta('discord', 'Discord e link do site', 'raio')),
     gaveta === 'evento' ? formEvento(editando) : null,
-    gaveta === 'votacao' ? formVotacao() : null,
     gaveta === 'discord' ? formDiscord() : null,
     h('section', { class: 'bloco-adm' }, h('h2', { class: 'mini' }, `Eventos (${lista.length})`),
       lista.length ? h('ul', { class: 'adm-lista' }, lista.map(cartaoEvento)) : h('p', { class: 'suave' }, 'Nenhum evento ainda. Use “Novo evento” acima.')),
-    h('section', { class: 'bloco-adm' }, h('h2', { class: 'mini' }, `Votações (${d.votacoes.length})`),
-      d.votacoes.length ? h('ul', { class: 'adm-lista' }, d.votacoes.slice().reverse().map(cartaoVotacao)) : h('p', { class: 'suave' }, 'Nenhuma votação ainda.')));
+    soltas.length ? h('section', { class: 'bloco-adm' }, h('h2', { class: 'mini' }, `Votações antigas, sem evento (${soltas.length})`),
+      h('p', { class: 'suave pequeno' }, 'Daqui para a frente toda votação acontece dentro de um evento. Estas podem ser encerradas ou apagadas.'),
+      h('ul', { class: 'adm-lista' }, soltas.slice().reverse().map(cartaoVotacao))) : null);
 }

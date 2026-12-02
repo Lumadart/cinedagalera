@@ -2193,7 +2193,7 @@ button.resp.salvando::after { margin-left: 6px; }
 /* efeitos progressivos: o reflexo que passa tem a mesma inclinação das listras pintadas (para a direita) */
 .med-varre { opacity: var(--sw-op, 0); transform: translateX(0) skewX(-20deg); animation: varre var(--sw-t, 6s) ease-in-out infinite; }
 @keyframes varre { 0%, 55% { transform: translateX(0) skewX(-20deg); } 88%, 100% { transform: translateX(150px) skewX(-20deg); } }
-.med-anel { opacity: 0; animation: anel 3.4s ease-in-out infinite; }
+.med-luz { opacity: 0; animation: anel 3.4s ease-in-out infinite; }
 @keyframes anel { 50% { opacity: var(--ring-op, .2); } }
 .med-aura { animation: aura 3.6s ease-in-out infinite; }
 @keyframes aura { 0%, 100% { opacity: .2; } 50% { opacity: .6; } }
@@ -3258,3 +3258,4 @@ a.nt:hover { border-color: var(--ouro); }
 .cor-bola { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: linear-gradient(145deg, var(--c1), var(--c2)); cursor: pointer; transition: transform .15s, border-color .15s; }
 .cor-bola:hover { transform: scale(1.12); }
 .cor-bola.ligada { border-color: #fff; box-shadow: 0 0 0 2px var(--c2); }
+.adm-votos-evento { flex: 1 1 100%; margin-top: 4px; }

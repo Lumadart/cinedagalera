@@ -179,7 +179,7 @@ function efeitos(d, placa, corpo) {
   return `<svg class="med-fx" viewBox="0 0 ${L} ${A}" aria-hidden="true" focusable="false" style="--sw-op:${f.sw || 0};--sw-t:${f.t || 6}s;--ring-op:${f.ring || 0}">`
     + (f.aura ? `<g clip-path="url(#mcp-${id})"><path class="med-aura" d="${placa}" fill="url(#med-aura)"/></g>` : '')
     + (f.iris ? `<g clip-path="url(#mcp-${id})" opacity=".32" style="mix-blend-mode:soft-light"><rect class="med-iris" x="0" y="0" width="200" height="${A}" fill="url(#med-iris)"/></g>` : '')
-    + (f.ring ? `<path class="med-anel" d="${corpo}" fill="none" stroke="#fff" stroke-width="2.2"/><path class="med-anel" d="${placa}" fill="none" stroke="#fff" stroke-width="1.4" style="animation-delay:.6s"/>` : '')
+    + (f.ring ? `<path class="med-luz" d="${corpo}" fill="none" stroke="#fff" stroke-width="2.2"/><path class="med-luz" d="${placa}" fill="none" stroke="#fff" stroke-width="1.4" style="animation-delay:.6s"/>` : '')
     + (f.sw ? `<g clip-path="url(#mcc-${id})"><rect class="med-varre" x="-34" y="-6" width="24" height="120" fill="url(#med-varre)"/></g>` : '')
     + Array.from({ length: f.sp || 0 }, (_, i) => `<g transform="translate(${pos[i][0]} ${pos[i][1]})"><path class="med-faisca f${i}" d="${FAISCA}" fill="#fff"/></g>`).join('')
     + '</svg>';

@@ -20,7 +20,7 @@ const GRUPOS = [
     ['titulos', 'Títulos', 'play', 'Corrija dados vindos do TMDB ou remova indicações erradas.', abaTitulos],
     ['aparencia', 'Aparência', 'estrela', 'Imagens de capa das páginas do site.', abaAparencia]]],
   ['Atividades', [
-    ['eventos', 'Eventos', 'calendario', 'Crie eventos, acompanhe as fases e organize votações.', abaEventos],
+    ['eventos', 'Eventos', 'calendario', 'Crie eventos e acompanhe as fases de cada um: presença, sugestões, votação e exibição.', abaEventos],
     ['conquistas', 'Conquistas', 'escudo', 'Ligar, desligar, conceder à mão e enviar as imagens das conquistas.', abaConquistas]]],
   ['Sistema', [['manutencao', 'Manutenção e histórico', 'chave', 'Rotinas de limpeza e o registro de tudo que os admins fizeram.', abaManutencao]]]
 ];
