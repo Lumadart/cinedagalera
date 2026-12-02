@@ -52,7 +52,9 @@ const ESPECIAIS = {
   secreta: { forma: 'losango', nivel: 8, c: ['#a5a5c4', '#454560', '#16161f'], p: ['#5a5a7a', '#2c2c40'], tom: 'claro', haloCor: '#8a5cff', fx: { sw: .26, t: 5.5, ring: .26, sp: 2, halo: 1 }, ic: 28 },
   selo: { forma: 'octo', nivel: 7, c: EVENTO_CORES.cobre, fx: { sw: .22, t: 6.5, ring: .16 }, ic: 34 }
 };
-const ESCALA_Q = 'hex';
+/** Onde fica o ícone em cada formato (tamanho em %, deslocamento para baixo em %, e se leva coroa). */
+const FORMA_UI = { hex: { ic: 34, dy: 0 }, hexc: { ic: 32, dy: 6, coroa: true }, circ: { ic: 34, dy: 0 }, losango: { ic: 28, dy: 0 }, octo: { ic: 34, dy: 0 } };
+export const FORMAS_NOMES = { hex: 'Hexágono', hexc: 'Hexágono com coroa', circ: 'Círculo', losango: 'Losango', octo: 'Octógono' };
 
 /** Quais qualidades cada trilha usa, conforme o número de níveis (sempre do Comum ao Supremo). */
 const ESCALA = {
@@ -98,15 +100,23 @@ const TG = Math.tan((20 * Math.PI) / 180);       // inclinação única (para a 
 const faixa = (xb, w) => { const H1 = A + 4, H0 = -4, dx = (H1 - H0) * TG; return `M${xb} ${H1}L${xb + w} ${H1}L${xb + w + dx} ${H0}L${xb + dx} ${H0}Z`; };
 
 /** Descrição de cada peça: tudo o que muda de uma para outra. */
-function descricao(k, cor) {
+function descricao(k, cor, forma) {
   const q = Number(k);
-  if (q >= 1 && q <= 10) return { id: 'q' + q, forma: 'hex', nivel: q, c: CORES[q], celestial: q === 9, fx: FX[q] || {}, ic: 34 };
-  if (k === 'selo') {
+  let d;
+  if (q >= 1 && q <= 10) d = { id: 'q' + q, forma: 'hex', nivel: q, c: CORES[q], celestial: q === 9, fx: FX[q] || {}, ic: 34 };
+  else if (k === 'selo') {
     const nome = EVENTO_CORES[cor] ? cor : EVENTO_COR_PADRAO;
-    return { ...ESPECIAIS.selo, id: 'selo-' + nome, c: EVENTO_CORES[nome] };
+    d = { ...ESPECIAIS.selo, id: 'selo-' + nome, c: EVENTO_CORES[nome] };
+  } else {
+    const e = ESPECIAIS[k] || ESPECIAIS.disputada;
+    d = { ...e, id: ESPECIAIS[k] ? k : 'disputada' };
   }
-  const e = ESPECIAIS[k] || ESPECIAIS.disputada;
-  return { ...e, id: ESPECIAIS[k] ? k : 'disputada' };
+  // formato escolhido no Admin no lugar do formato padrão do tipo
+  if (forma && FORMAS[forma] && forma !== d.forma) {
+    const u = FORMA_UI[forma];
+    d = { ...d, forma, id: d.id + '-' + forma, ic: u.ic, dy: u.dy, coroa: !!u.coroa };
+  }
+  return d;
 }
 
 function simbolo(d) {
@@ -187,11 +197,11 @@ function efeitos(d, placa, corpo) {
 
 /**
  * Monta a peça de uma base: { html, estilo, tom }.
- *  - k: '1' a '10' (qualidade), ou 'disputada', 'unica', 'secreta', 'selo'. cor: cor da base de uma conquista de evento.
+ *  - k: '1' a '10' (qualidade), ou 'disputada', 'unica', 'secreta', 'selo'. cor: cor da base de uma conquista de evento. forma: formato escolhido no Admin (senão, o do tipo).
  *  - estilo: variáveis CSS para o slot (cores, halo curto, tamanho e posição do ícone). tom: 'claro' quando a placa é escura.
  */
-export function montarBase(k, cor) {
-  const d = descricao(k, cor);
+export function montarBase(k, cor, forma) {
+  const d = descricao(k, cor, forma);
   garantirPeca(d);
   const F = FORMAS[d.forma], placa = F.c(esc(d.forma, 'placa')), corpo = F.c(esc(d.forma, 'corpo'));
   const [luz, meio, sombra] = d.c, f = d.fx;

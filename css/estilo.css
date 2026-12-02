@@ -3263,3 +3263,18 @@ a.nt:hover { border-color: var(--ouro); }
 .ev-resumo-fases { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: #ffffff08; }
 .ev-resumo-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .92rem; }
 .ev-resumo-lista b { color: var(--ouro); font-weight: 600; margin-right: 4px; }
+
+/* ---- criar / editar conquistas (Admin) ---- */
+.cq-form { display: grid; gap: 14px; }
+.cq-form h3 { margin: 0; }
+.cq-campo { display: grid; gap: 6px; font-weight: 600; }
+.cq-bloco { display: grid; gap: 8px; }
+.cq-niveis { display: grid; gap: 8px; justify-items: start; }
+.cq-nivel { display: grid; grid-template-columns: 28px minmax(140px, 1fr) 110px auto auto; gap: 8px; align-items: center; width: 100%; }
+.cq-n { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--grafite-3, #2a2d33); color: #F5B942; font-weight: 700; }
+.cq-meta { display: flex; align-items: center; gap: 8px; }
+.cq-meta input { max-width: 140px; }
+.cq-formas { display: flex; flex-wrap: wrap; gap: 8px; }
+.cq-previa { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, .04); }
+@media (max-width: 640px) { .cq-nivel { grid-template-columns: 28px 1fr 90px auto; } .cq-nivel small { display: none; } }
+.cq-campo[hidden], .cq-bloco[hidden] { display: none; }

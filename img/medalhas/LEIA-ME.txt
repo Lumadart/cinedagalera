@@ -28,3 +28,13 @@ CORES (automáticas)
   (cobre, esmeralda, rubi, safira, ametista, turquesa, rosa ou grafite).
 
 Se enviar uma imagem INTEIRA pelo Admin > Conquistas para um nível, ela vale no lugar da montagem.
+
+----------------------------------------------------------------------
+CRIAR E EDITAR CONQUISTAS PELO ADMIN
+----------------------------------------------------------------------
+Admin > Conquistas > "Nova conquista": escolha o tipo (com níveis, única,
+disputada ou secreta), o nome, o que ela conta, as metas, o formato e o ícone.
+"Editar" em qualquer conquista (também as 43 de fábrica) muda nome, descrição,
+níveis/metas, formato e ícone. Só as criadas por lá podem ser apagadas.
+O ícone enviado pelo Admin vale mais que o arquivo desta pasta (PNG
+transparente; o site reduz sozinho).

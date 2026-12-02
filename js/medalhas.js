@@ -29,7 +29,7 @@ function existe(url, aoExistir) {
   sonda.src = url;
 }
 
-export function slotMedalha({ chave, tipo = 'trilha', nivel = 1, total = NUM_BASES, imagens = {}, tamanho = 88, tem = false, cor = '' }) {
+export function slotMedalha({ chave, tipo = 'trilha', nivel = 1, total = NUM_BASES, imagens = {}, icones = {}, forma = '', tamanho = 88, tem = false, cor = '' }) {
   const base = tipo === 'trilha' ? String(baseDoNivel(nivel, total)) : tipo === 'periodo' ? 'disputada' : tipo;
   const caixa = h('div', { class: 'med-slot' + (tem ? ' tem' : ' bloqueada'), 'data-base': base, style: { '--tam': tamanho + 'px' }, 'aria-hidden': 'true' });
   const inteira = imagens[chaveImagem(chave, nivel)];
@@ -38,7 +38,7 @@ export function slotMedalha({ chave, tipo = 'trilha', nivel = 1, total = NUM_BAS
     caixa.append(h('img', { class: 'med-inteira', src: inteira, alt: '', loading: 'lazy', decoding: 'async' }));
     return caixa;
   }
-  const peca = montarBase(base, cor);
+  const peca = montarBase(base, cor, forma);
   caixa.style.cssText += peca.estilo;
   if (peca.tom) caixa.dataset.tom = peca.tom;
   caixa.insertAdjacentHTML('afterbegin', peca.html);
@@ -48,6 +48,12 @@ export function slotMedalha({ chave, tipo = 'trilha', nivel = 1, total = NUM_BAS
   }
   const glifo = h('span', { class: 'med-glifo' }, icone('trofeu', Math.round(tamanho * .3)));
   caixa.append(glifo);
+  const enviado = icones[chaveArquivo(chave).replace(/[^a-zA-Z0-9_]/g, '_')];   // ícone enviado pelo Admin (já vem no pacote de dados)
+  if (enviado) {
+    glifo.remove();
+    caixa.append(h('span', { class: 'med-ic', style: { '--img': `url("${enviado}")` } }, h('i')));
+    return caixa;
+  }
   const url = `img/medalhas/icones/${chaveArquivo(chave)}.png`;
   existe(url, () => { glifo.remove(); caixa.append(h('span', { class: 'med-ic', style: { '--img': `url("${new URL(url, document.baseURI).href}")` } }, h('i'))); });
   return caixa;
