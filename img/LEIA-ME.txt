@@ -1,0 +1,3 @@
+Esta pasta guarda apenas o logo (logo.svg).
+As imagens de fundo das páginas são trocadas no site: Admin > Aparência.
+As imagens das conquistas ficam em img/medalhas (veja o LEIA-ME de lá) ou são enviadas pelo Admin > Conquistas.

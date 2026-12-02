@@ -1,0 +1,40 @@
+As conquistas são MONTADAS no site: a BASE (a peça, com moldura e brilho) é desenhada pelo próprio site, em código
+(js/medalha-svg.js), e você só precisa fazer o ÍCONE do centro.
+
+ÍCONES (um por conquista, nesta pasta: img/medalhas/icones/)
+  - SILHUETA de UMA COR só (pode ser preta), PNG com fundo transparente, 512 x 512 px.
+    Desenhe ocupando quase todo o quadrado; o site reduz e centraliza sobre a peça.
+    O site pinta a silhueta com a cor da própria peça, em tom "gravado" (escuro, com um fio de luz embaixo).
+    Partes vazadas (transparentes) dentro do desenho, como o play da claquete, aparecem na cor da peça.
+    Evite traços muito finos: no tamanho pequeno (cerca de 20 px) eles somem.
+  - Nome do arquivo = código da conquista + .png   (ex.: titulos_vistos.png, disp_filme.png)
+  - Conquistas de evento: selo_<código do evento>.png  (ex.: selo_ev0001.png)
+  - A lista completa (43 nomes) está em lista-de-icones.txt
+  - O mesmo ícone vale para todos os níveis da conquista.
+  - Sem o arquivo, aparece um troféu no lugar (nada quebra).
+
+FORMAS (uma para cada tipo)
+  Trilha com níveis = hexágono · Disputada = hexágono dourado com coroa · Única = círculo
+  Secreta = losango escuro (mostra "?" até alguém conquistar) · De evento = octógono
+
+CORES (automáticas)
+  Trilhas: escala de 10 qualidades, do Comum ao Supremo, mais o brilho cresce com o nível:
+    1 Comum (cinza) · 2 Incomum (verde) · 3 Raro (ciano) · 4 Épico (azul) · 5 Lendário (roxo)
+    6 Mítico (laranja) · 7 Exótico (rosa) · 8 Relíquia (turquesa) · 9 Celestial (furta-cor) · 10 Supremo (dourado)
+    3 níveis: 1,4,10 · 5 níveis: 1,2,3,4,10 · 10 níveis: todas.
+  Efeitos: 1 a 3 nenhum · 4 e 5 reflexo suave · 6 e 7 + luz na borda · 8 + faísca · 9 + irisado · 10 + brilho interno.
+  Disputada = ouro em vários tons · Única = orquídea · Secreta = ônix.
+  Conquista de EVENTO: a cor da base é escolhida no Admin > Conquistas > De eventos
+  (cobre, esmeralda, rubi, safira, ametista, turquesa, rosa ou grafite).
+
+Se enviar uma imagem INTEIRA pelo Admin > Conquistas para um nível, ela vale no lugar da montagem.
+
+----------------------------------------------------------------------
+CRIAR E EDITAR CONQUISTAS PELO ADMIN
+----------------------------------------------------------------------
+Admin > Conquistas > "Nova conquista": escolha o tipo (com níveis, única,
+disputada ou secreta), o nome, o que ela conta, as metas, o formato e o ícone.
+"Editar" em qualquer conquista (também as 43 de fábrica) muda nome, descrição,
+níveis/metas, formato e ícone. Só as criadas por lá podem ser apagadas.
+O ícone enviado pelo Admin vale mais que o arquivo desta pasta (PNG
+transparente; o site reduz sozinho).
