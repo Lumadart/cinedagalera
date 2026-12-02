@@ -22,10 +22,13 @@ export function previaEventos() {
 function guardarPrevia(d) { try { sessionStorage.setItem('cine_previa_eventos', JSON.stringify(d)); } catch (_) { /* tudo bem */ } }
 export function limparEventos() { cache = null; quando = 0; try { sessionStorage.removeItem('cine_previa_eventos'); } catch (_) { /* tudo bem */ } }
 
+/** Quando o evento "abre": nos eventos com sugestões e votação é quando as sugestões começam (a exibição vem depois, dentro do evento). */
+export const aberturaEvento = (e) => (e.modo === 'votacao' && e.sug_ini ? e.sug_ini : e.inicio);
+
 /** "Ativo" = rolando agora ou começando nos próximos 7 dias (sem cancelados). */
 export function eventoAtivo(e) {
   if (e.cancelado || e.encerrado_em) return false;
-  const ini = new Date(e.inicio).getTime();
+  const ini = new Date(aberturaEvento(e)).getTime();
   if (!ini) return false;
   const fim = fimMs(e);
   return fim > Date.now() && ini - Date.now() <= 7 * 86400000;
@@ -74,7 +77,7 @@ export function fimMs(e) {
 export function estadoEvento(e) {
   const agora = Date.now();
   if (e.encerrado_em) return 'passou';
-  if (new Date(e.inicio).getTime() > agora) return 'breve';
+  if (new Date(aberturaEvento(e)).getTime() > agora) return 'breve';
   return fimMs(e) > agora ? 'agora' : 'passou';
 }
 /** "28/11 · 20:00" */
@@ -85,7 +88,7 @@ export const dataHora = (iso) => {
 /** "28/11 · 20:00 – 29/11 · 02:00" (só o começo se não há término). */
 export function periodoEvento(e) {
   const f = e.encerrado_em || fimDoEvento(e);
-  return dataHora(e.inicio) + (f ? ' – ' + dataHora(f) : '');
+  return dataHora(aberturaEvento(e)) + (f ? ' – ' + dataHora(f) : '');
 }
 /** "6 h", "2 h 30 min", "1 dia e 4 h" (vazio se não há término). */
 export function duracaoEvento(e) {
@@ -137,14 +140,14 @@ export function seloData(iso) {
 
 // ---------- fases do evento ----------
 export const FASES = {
-  confirmacao: ['Confirme presença', 'Quem confirma ajuda a definir quantas sugestões cada pessoa terá.'],
+  confirmacao: ['Em breve', 'O evento ainda não abriu. Confirme presença: quem confirma ajuda a definir quantas sugestões cada pessoa terá.'],
   sugestoes: ['Sugestões abertas', 'Sugira filmes e séries do catálogo para o evento.'],
   votacao: ['Votação aberta', 'Escolha o que vai passar entre os títulos sugeridos.'],
   empate: ['Empate', 'Deu empate na última vaga: os admins vão decidir.'],
-  aguardando: ['Tudo definido', 'Os títulos já foram escolhidos. Falta só chegar o dia!'],
+  aguardando: ['Pronto para exibir', 'Os títulos já foram escolhidos. A exibição começa em breve!'],
   sem_sugestoes: ['Sem sugestões', 'Ninguém sugeriu títulos; os admins vão montar a programação.'],
   programado: ['Programação definida', 'Os títulos e horários já estão decididos.'],
-  ao_vivo: ['Rolando agora', 'O evento já começou. Bom filme!'],
+  ao_vivo: ['Em exibição', 'A exibição já começou. Bom filme!'],
   encerrado: ['Encerrado', 'Este evento já terminou.'],
   cancelado: ['Cancelado', ''],
   legado: ['', '']
@@ -155,7 +158,7 @@ export const faseRotulo = (e) => (FASES[e.fase] || FASES.legado)[0];
 export function passosDoEvento(e) {
   if (e.modo !== 'votacao') return [];
   const ordem = ['confirmacao', 'sugestoes', 'votacao', 'aguardando', 'ao_vivo'];
-  const nomes = { confirmacao: 'Confirmação', sugestoes: 'Sugestões', votacao: 'Votação', aguardando: 'Definido', ao_vivo: 'Evento' };
+  const nomes = { confirmacao: 'Em breve', sugestoes: 'Sugestões', votacao: 'Votação', aguardando: 'Pronto', ao_vivo: 'Exibição' };
   const f = e.fase === 'empate' ? 'votacao' : e.fase === 'sem_sugestoes' ? 'aguardando' : e.fase === 'encerrado' ? 'ao_vivo' : e.fase;
   const atual = Math.max(0, ordem.indexOf(f));
   const datas = { confirmacao: '', sugestoes: e.sug_ini, votacao: e.sug_fim, aguardando: e.vot_fim, ao_vivo: e.inicio };

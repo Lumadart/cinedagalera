@@ -9,6 +9,12 @@ import { ajustarImagem } from '../../imagem.js';
 import { dropdown } from '../../dropdown.js';
 import { editorProgramacao } from './programacao.js';
 
+/** Quantos dias há entre duas datas (arredondado, mínimo 1); `padrao` se não houver datas. */
+function duracaoDias(de, ate, padrao) {
+  if (!de || !ate) return padrao;
+  return Math.max(1, Math.round((new Date(ate) - new Date(de)) / 86400000));
+}
+
 // Qual formulário está aberto na aba: 'evento' | 'discord'
 let gaveta = null;
 let editando = null;
@@ -63,29 +69,55 @@ async function desenharEventos({ painel, ativa }) {
       avisar: h('input', { type: 'checkbox', checked: !e }),
       vagas: h('input', { type: 'number', min: 1, max: 40, step: 1, value: e && e.vagas ? e.vagas : 10 }),
       sug_ini: h('input', { type: 'datetime-local', value: local(e && e.sug_ini) }),
-      sug_fim: h('input', { type: 'datetime-local', value: local(e && e.sug_fim) }),
-      vot_fim: h('input', { type: 'datetime-local', value: local(e && e.vot_fim) }),
+      fimV: h('input', { type: 'datetime-local', value: local(e && e.fim) }),
+      sug_dias: h('input', { type: 'number', min: 1, max: 60, step: 1, value: duracaoDias(e && e.sug_ini, e && e.sug_fim, 3) }),
+      vot_dias: h('input', { type: 'number', min: 1, max: 60, step: 1, value: duracaoDias(e && e.sug_fim, e && e.vot_fim, 3) }),
+      exibCustom: h('input', { type: 'checkbox', checked: !!(e && e.modo === 'votacao' && e.vot_fim && e.inicio && new Date(e.inicio) - new Date(e.vot_fim) > 60000) }),
+      exib: h('input', { type: 'datetime-local', value: local(e && e.inicio) }),
       sugestoes_max: h('input', { type: 'number', min: 0, max: 10, step: 1, value: e ? e.sugestoes_cfg || 0 : 0 }),
       votos_max: h('input', { type: 'number', min: 0, max: 20, step: 1, value: e ? e.votos_max : 0 })
     };
     if (e) campo.tipo.value = e.tipo;
-    // Datas sugeridas: sugestões 8 dias antes, votação 4 dias antes, fim da votação 1 dia antes (só se o admin ainda não mexeu).
-    const tocados = new Set(e && e.modo === 'votacao' ? ['sug_ini', 'sug_fim', 'vot_fim'] : []);
-    ['sug_ini', 'sug_fim', 'vot_fim'].forEach((k) => campo[k].addEventListener('change', () => tocados.add(k)));
-    campo.inicio.addEventListener('change', () => {
-      const t0 = new Date(campo.inicio.value).getTime(); if (!t0) return;
-      const dias = { sug_ini: 8, sug_fim: 4, vot_fim: 1 };
-      Object.entries(dias).forEach(([k, n]) => { if (!tocados.has(k)) campo[k].value = paraLocal(new Date(t0 - n * 86400000).toISOString()); });
-      atualizarVisivel();
-    });
     const cotasInfo = h('p', { class: 'suave pequeno' });
+    const resumoFases = h('div', { class: 'ev-resumo-fases', 'aria-live': 'polite' });
+    /** Datas de cada fase, a partir de quando o evento abre e de quantos dias cada fase dura. */
+    const calcularFases = () => {
+      const abre = campo.sug_ini.value ? new Date(campo.sug_ini.value).getTime() : 0;
+      const dia = 86400000;
+      const sd = Math.max(1, Math.floor(Number(campo.sug_dias.value) || 0)), vd = Math.max(1, Math.floor(Number(campo.vot_dias.value) || 0));
+      const sugFim = abre + sd * dia, votFim = sugFim + vd * dia;
+      const exib = campo.exibCustom.checked ? (campo.exib.value ? new Date(campo.exib.value).getTime() : 0) : votFim;
+      const fim = campo.fimV.value ? new Date(campo.fimV.value).getTime() : 0;
+      return { abre, sugFim, votFim, exib, fim };
+    };
+    const curto = (t) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    function pintarResumo() {
+      campo.exib.parentElement.hidden = !campo.exibCustom.checked;
+      const f = calcularFases();
+      if (!f.abre) { montar(resumoFases, h('p', { class: 'suave pequeno' }, 'Escolha quando o evento abre e quando termina para ver as fases.')); return; }
+      const problemas = [];
+      if (f.fim && f.votFim > f.fim) problemas.push('As sugestões e a votação passam do fim do evento. Diminua os dias ou estenda o término.');
+      if (f.exib && f.exib < f.votFim) problemas.push('A exibição só pode começar depois que a votação terminar.');
+      if (f.fim && f.exib && f.exib > f.fim) problemas.push('A exibição não pode começar depois do fim do evento.');
+      montar(resumoFases,
+        h('ol', { class: 'ev-resumo-lista' },
+          h('li', null, h('b', null, 'Sugestões'), ` ${curto(f.abre)} → ${curto(f.sugFim)}`),
+          h('li', null, h('b', null, 'Votação'), ` ${curto(f.sugFim)} → ${curto(f.votFim)}`),
+          h('li', null, h('b', null, 'Exibição'), f.exib ? ` a partir de ${curto(f.exib)}` : ' (escolha a data)', f.fim ? ` até ${curto(f.fim)}` : '')),
+        problemas.map((p) => h('p', { class: 'erro pequeno' }, p)));
+    }
+    ['sug_ini', 'fimV', 'sug_dias', 'vot_dias', 'exib'].forEach((k) => campo[k].addEventListener('input', pintarResumo));
+    campo.exibCustom.addEventListener('change', pintarResumo);
     const blocoVotacao = h('fieldset', { class: 'painel-discreto' },
       h('legend', null, 'Sugestões e votação'),
       h('div', { class: 'duas-colunas' },
         h('label', null, 'Quantos títulos vão passar no evento', campo.vagas),
         h('span')),
-      h('div', { class: 'duas-colunas' }, h('label', null, 'Sugestões começam', campo.sug_ini), h('label', null, 'Sugestões terminam (e a votação começa)', campo.sug_fim)),
-      h('div', { class: 'duas-colunas' }, h('label', null, 'Votação termina', campo.vot_fim), h('span')),
+      h('div', { class: 'duas-colunas' }, h('label', null, 'O evento abre em (as sugestões começam)', campo.sug_ini), h('label', null, 'O evento termina em', campo.fimV)),
+      h('div', { class: 'duas-colunas' }, h('label', null, 'Sugestões duram (dias)', campo.sug_dias), h('label', null, 'Votação dura (dias), logo depois das sugestões', campo.vot_dias)),
+      h('label', { class: 'check' }, campo.exibCustom, ' Escolher quando a exibição começa (se não, ela fica pronta assim que a votação acabar)'),
+      h('label', { class: 'exib-data', hidden: !campo.exibCustom.checked }, 'A exibição começa em', campo.exib),
+      resumoFases,
       h('div', { class: 'duas-colunas' },
         h('label', null, 'Sugestões por pessoa (0 = automático)', campo.sugestoes_max),
         h('label', null, 'Votos por pessoa (0 = automático)', campo.votos_max)),
@@ -111,7 +143,8 @@ async function desenharEventos({ painel, ativa }) {
       blocoProg.hidden = v;
       // início: no modo programado, quando já há dias montados, ele vem do primeiro horário
       const deProg = !v && prog.temItens();
-      blocoInicio.hidden = deProg;
+      blocoInicio.hidden = v || deProg;
+      if (v) pintarResumo();
       if (v) {
         const vagas = Number(campo.vagas.value) || 0, n = e && e.cotas ? e.cotas : null;
         cotasInfo.textContent = n
@@ -131,8 +164,9 @@ async function desenharEventos({ painel, ativa }) {
         local: campo.local.value, descricao: campo.descricao.value, titulos: sel.valor(), avisar: campo.avisar.checked
       };
       if (modo === 'votacao') {
-        Object.assign(corpo, { inicio: paraIso(campo.inicio.value), fim: paraIso(campo.fim.value), vagas: Number(campo.vagas.value) || 0,
-          sug_ini: paraIso(campo.sug_ini.value), sug_fim: paraIso(campo.sug_fim.value), vot_fim: paraIso(campo.vot_fim.value),
+        const f = calcularFases(), iso = (t) => (t ? new Date(t).toISOString() : '');
+        Object.assign(corpo, { inicio: iso(f.exib), fim: iso(f.fim), vagas: Number(campo.vagas.value) || 0,
+          sug_ini: iso(f.abre), sug_fim: iso(f.sugFim), vot_fim: iso(f.votFim),
           sugestoes_max: Number(campo.sugestoes_max.value) || 0, votos_max: Number(campo.votos_max.value) || 0, programacao: { dias: [] } });
       } else {
         const p = prog.valor();
@@ -215,6 +249,7 @@ async function desenharEventos({ painel, ativa }) {
       if (e.fase === 'confirmacao') lista.push(b('abrir_sugestoes', 'Abrir sugestões agora', 'Abrir as sugestões agora, antes da data marcada?'));
       if (e.fase === 'sugestoes') lista.push(b('abrir_votacao', 'Ir para a votação', 'Encerrar as sugestões e abrir a votação agora?'));
       if (e.fase === 'votacao') lista.push(b('encerrar_votacao', 'Encerrar votação', 'Encerrar a votação agora e fechar o resultado?'));
+      if (e.fase === 'aguardando' || e.fase === 'sem_sugestoes') lista.push(b('iniciar_exibicao', 'Iniciar exibição agora', 'Começar a exibição agora, antes da data marcada?'));
     }
     lista.push(b('encerrar_evento', 'Encerrar evento', 'Encerrar este evento agora, antes do prazo? A comunidade será avisada no Discord e os títulos já exibidos passam a constar como vistos em grupo.'));
     return lista;

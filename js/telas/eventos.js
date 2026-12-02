@@ -2,7 +2,7 @@ import { h, montar, icone } from '../dom.js';
 import { estado, carregarCatalogo, achaTitulo } from '../estado.js';
 import { casca, esqueleto, capa } from '../ui.js';
 import { contagem } from '../datas.js';
-import { carregarEventos, previaEventos, limparEventos, colagem, quemVai, seloData, estadoEvento, periodoEvento, duracaoEvento, diasDoEvento, TIPOS_EVENTO, faseRotulo } from '../eventos.js';
+import { aberturaEvento, carregarEventos, previaEventos, limparEventos, colagem, quemVai, seloData, estadoEvento, periodoEvento, duracaoEvento, diasDoEvento, TIPOS_EVENTO, faseRotulo } from '../eventos.js';
 
 let filtro = null;   // 'agora' | 'proximos' | 'passados'; lembrado enquanto o site estiver aberto
 
@@ -20,9 +20,9 @@ export function telaEventos({ raiz, ativa }) {
   function desenhar(d) {
     const membros = estado.catalogo.membros;
     const todos = d.eventos.filter((e) => !e.cancelado);
-    const agora = todos.filter((e) => estadoEvento(e) === 'agora').sort((a, b) => a.inicio.localeCompare(b.inicio));
-    const proximos = todos.filter((e) => estadoEvento(e) === 'breve').sort((a, b) => a.inicio.localeCompare(b.inicio));
-    const passados = todos.filter((e) => estadoEvento(e) === 'passou').sort((a, b) => b.inicio.localeCompare(a.inicio));
+    const agora = todos.filter((e) => estadoEvento(e) === 'agora').sort((a, b) => aberturaEvento(a).localeCompare(aberturaEvento(b)));
+    const proximos = todos.filter((e) => estadoEvento(e) === 'breve').sort((a, b) => aberturaEvento(a).localeCompare(aberturaEvento(b)));
+    const passados = todos.filter((e) => estadoEvento(e) === 'passou').sort((a, b) => aberturaEvento(b).localeCompare(aberturaEvento(a)));
     if (!filtro) filtro = agora.length ? 'agora' : proximos.length ? 'proximos' : (passados.length ? 'passados' : 'agora');
     const lista = filtro === 'agora' ? agora : filtro === 'proximos' ? proximos : passados;
 
@@ -44,14 +44,14 @@ export function telaEventos({ raiz, ativa }) {
     const vao = quemVai(e, membros, 'vou', 4);
     const filmes = e.titulos.length;
     return h('a', { class: 'ev-item' + (proximo ? ' proximo' : ''), href: '#/evento/' + e.id },
-      h('div', { class: 'ev-item-capa' }, colagem(e), seloData(e.inicio)),
+      h('div', { class: 'ev-item-capa' }, colagem(e), seloData(aberturaEvento(e))),
       h('div', { class: 'ev-item-corpo' },
         h('div', { class: 'ev-linha' }, proximo ? h('span', { class: 'ev-etiqueta' }, 'Próximo') : null, faseRotulo(e) ? h('span', { class: 'ev-fase-pill f-' + e.fase }, faseRotulo(e)) : null, h('span', { class: 'pill-tipo fixo' }, TIPOS_EVENTO[e.tipo] || 'Evento'), e.tema ? h('span', { class: 'suave pequeno' }, e.tema) : null),
         h('h2', null, e.nome),
         e.descricao ? h('p', { class: 'suave ev-item-desc' }, e.descricao) : null,
         h('p', { class: 'ev-item-meta' }, icone('calendario', 16), periodoEvento(e),
           duracaoEvento(e) ? h('span', { class: 'suave' }, ' · ' + duracaoEvento(e)) : null,
-          h('span', { class: 'suave' }, estadoEvento(e) === 'breve' ? ' · ' + contagem(e.inicio) : ''),
+          h('span', { class: 'suave' }, estadoEvento(e) === 'breve' ? ' · ' + contagem(aberturaEvento(e)) : ''),
           filmes ? h('span', { class: 'suave' }, ` · ${filmes} ${filmes === 1 ? 'filme' : 'filmes'}`) : null)),
       h('div', { class: 'ev-item-lado' },
         h('div', { class: 'ev-quem' }, vao.pilha, h('span', { class: 'suave pequeno' }, `${vao.total} ${vao.total === 1 ? 'confirmado' : 'confirmados'}`)),
