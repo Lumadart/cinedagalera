@@ -1,1 +1,0 @@
-import{d as t,e as n,f as l}from"./c-THOEVR7D.js";var e=n("medalhas"),o=0,a=null,s=6e4,h=()=>e;function u({forcar:d=!1}={}){return!d&&e&&Date.now()-o<s?Promise.resolve(e):a||(a=t("medalhas_todas").then(r=>(e=r,o=Date.now(),l("medalhas",r),r)).finally(()=>{a=null}),a)}var f=()=>{u().catch(()=>{})},i=()=>{e=null,o=0};export{h as a,u as b,f as c,i as d};
